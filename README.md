@@ -2,6 +2,8 @@
 
 Connect an MCP client to the Bitpont tool catalogue over local standard input and output. Start by inspecting the inputs and permissions for a bridge quote. This example uses the bundled catalogue and works offline.
 
+Before installing, you can inspect the [three tool schemas on Glama](https://glama.ai/mcp/servers/bitpont/mcp-server). Start with `bitpont_getTool` to see which inputs a quote requires. To compare routes manually, open [Bitpont Bridge](https://www.bitpont.com/bridge/) and use the same assets, networks and amount.
+
 ## Inspect a tool
 
 With Node.js 24 or newer, run these commands from a checkout.
