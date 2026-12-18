@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "bitpont": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/bitpont-agent-mcp.mjs"
+      ]
+    }
+  }
+}
