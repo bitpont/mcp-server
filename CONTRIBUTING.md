@@ -8,7 +8,7 @@ node --test
 
 ## A first contribution
 
-Add an offline test that follows a tools/list cursor in the full catalogue. Assert that the first two pages have distinct tool names.
+Add an offline test that compares the tool names in a product catalogue with the full catalogue. Every tool in that product should also appear in the full list. The bundled snapshot returns each list in one response. Live discovery can return a cursor.
 
 Check existing issues before starting. Include the expected behavior, a minimal test and the command you used to verify it. Use fabricated identifiers and amounts. Keep live requests opt-in. Avoid committing private logs, credentials or account data. See [security reporting](SECURITY.md) for private issues.
 
