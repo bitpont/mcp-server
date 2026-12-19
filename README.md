@@ -120,6 +120,13 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 </details>
 
 <details>
+<summary>Open WebUI · review a disabled MCP connection before enabling it</summary>
+
+[Import Bitpont in a private workspace](guides/open-webui/README.md) and set the two discovery tools manually. Open WebUI drops tool filters on import. Keep the connector disabled until you have checked the saved filter, access and forwarded headers.
+
+</details>
+
+<details>
 <summary>Strands Agents · check an existing MCP configuration and limit discovery</summary>
 
 [Check your Strands project for an existing connection](guides/strands/README.md), then list only Bitpont’s search and schema tools. The Python example needs no model, AWS account, wallet or API key. The filter applies to the Strands client.

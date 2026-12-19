@@ -1,0 +1,19 @@
+[
+  {
+    "type": "mcp",
+    "url": "https://www.bitpont.com/api/v1/mcp",
+    "auth_type": "none",
+    "key": "",
+    "forward_cookies": false,
+    "headers": {},
+    "info": {
+      "id": "bitpont",
+      "name": "Bitpont",
+      "description": "Set the Function Name Filter List to bitpont_searchTools,bitpont_getTool before enabling. Review https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/"
+    },
+    "config": {
+      "enable": false,
+      "access_grants": []
+    }
+  }
+]
