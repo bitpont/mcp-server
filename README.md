@@ -2,6 +2,8 @@
 
 [Connect an AI agent to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to look up markets, inspect bridge routes and request swap estimates. The hosted connection works without a local server.
 
+For a working example without a model key, check [mSOL backing with Pydantic AI](#check-msol-backing-with-pydantic-ai), [ETH order book depth with LangChain](#compare-the-best-ask-and-visible-eth-depth-with-langchain) or [Aave reserves with the Vercel AI SDK](#compare-aave-usdc-reserves-with-the-vercel-ai-sdk).
+
 ## Connect to the hosted server
 
 Choose **Streamable HTTP** in your MCP client. Name the server `bitpont` and paste this URL.
@@ -181,9 +183,23 @@ Already have a [LangChain session](https://reference.langchain.com/python/langch
 
 The script checks up to 20 levels per side. It rejects a venue timestamp more than 30 seconds behind Bitpont’s observation. If visible asks fall short, `weightedAskUSD` is `null`. The [public API](https://www.bitpont.com/api/v1/read/hyperliquid.book?kind=perp&market=perp%3A1) returns a new snapshot each time. This calculation excludes fees and cannot guarantee a fill. On HTTP 429, stop and follow [Bitpont’s request limits](https://www.bitpont.com/developers/free-access/).
 
+### Check mSOL backing with Pydantic AI
+
+Use [Bitpont’s Marinade page](https://www.bitpont.com/earn/solana/marinade/) alongside a local portfolio display. The [Python example](guides/pydantic-ai/msol_backing.py) reads one public snapshot over MCP and calculates how much SOL backs a sample amount of mSOL. The amount stays local. No model, API key, wallet or OAuth is needed.
+
+[Save msol_backing.py](https://raw.githubusercontent.com/bitpont/mcp-server/main/guides/pydantic-ai/msol_backing.py) in a new directory and review it. Run it with [uv](https://docs.astral.sh/uv/guides/scripts/), which installs the declared dependencies in an isolated environment. The default amount is 1 mSOL.
+
+```sh
+uv run --python 3.12 msol_backing.py --live --msol 2.5
+```
+
+Already connected through [Pydantic AI’s MCPToolset](https://pydantic.dev/docs/ai/mcp/client/)? Reuse the trusted Bitpont connection with `await inspect_backing(toolset, "2.5")`. Keep the dispatcher private to the helper. It checks read permissions, the [program address](https://docs.marinade.finance/developers/contract-addresses/) and the [mSOL mint](https://docs.marinade.finance/marinade-protocol/protocol-overview/marinade-liquid/msol-token/). It rejects a paused program and observations over two minutes old.
+
+Compare `grossBackingSOL` with the [public API](https://www.bitpont.com/api/v1/read/marinade.state). Multiply the amount by `backing`, divide by `supply` and round down to the nearest lamport. The result excludes fees. Swap prices and withdrawal proceeds can differ. On HTTP 429, stop and follow [Bitpont’s request limits](https://www.bitpont.com/developers/free-access/).
+
 ### Look up native ETH on Arbitrum and HYPE on HyperEVM
 
-Keep `from` set to `USDC` and change two fields in the request above. Match both token addresses and the network before opening the returned path on Bitpont.com.
+In the [pair lookup](#try-a-read-only-request), keep `from` set to `USDC` and change two fields. Match both token addresses and the network before opening the returned path on Bitpont.com.
 
 | `network` | `to` | Pair to compare |
 | --- | --- | --- |
