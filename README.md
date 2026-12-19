@@ -147,6 +147,21 @@ Use `--list` to choose one of 19 bridge networks. Each entry includes an `apiUrl
 
 Open [Arbitrum](https://www.bitpont.com/bridge/networks/arbitrum/), [Arc](https://www.bitpont.com/bridge/networks/evm-5042/) or [Plasma](https://www.bitpont.com/bridge/networks/evm-9745/) on Bitpont to check a route. The lookup does not request a quote or start a transfer.
 
+### Find the Bitpont page for a USDC bridge
+
+A wallet can show a direct link after checking the route's direction and both USDC contracts. For example, [open Arbitrum to World Chain](https://www.bitpont.com/bridge/arbitrum/usdc/evm-480/usdc/) or find the same page programmatically with either command.
+
+```sh
+node examples/bridge-usdc.mjs --live --route evm:42161 evm:480
+node examples/bridge-usdc.mjs --live --api --route evm:42161 evm:480
+```
+
+The first command connects to the [hosted Bitpont MCP server](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) at `https://www.bitpont.com/api/v1/mcp`. It checks that `bitpont_bridgeRouteSearch` is public and read-only before calling it. The second sends one HTTP POST to `https://www.bitpont.com/api/v1/agent/research/bridge-routes`. Both accept two different networks from the seven with Circle references above.
+
+Use `routeUrl` only when `status` is `listed`. The example requires one complete result with the expected chains, contracts, symbols, decimals and Bitpont path. No match returns `not-returned` and a null URL. Inconsistent or ambiguous responses stop the lookup. The catalog can have unknown freshness. Open the page to request a current estimate. Neither command requests a quote, connects a wallet or starts a transfer.
+
+For other destinations from Arbitrum, replace the last argument with `evm:5042` for [Arc](https://www.bitpont.com/bridge/arbitrum/usdc/evm-5042/usdc/), `evm:81224` for [Codex](https://www.bitpont.com/bridge/arbitrum/usdc/evm-81224/usdc/), `evm:999` for [HyperEVM](https://www.bitpont.com/bridge/arbitrum/usdc/evm-999/usdc/) or `evm:196` for [X Layer](https://www.bitpont.com/bridge/arbitrum/usdc/evm-196/usdc/).
+
 ### Inspect a tool without calling it
 
 > Use `bitpont_searchTools` to search for `bridgeQuote`. Use `bitpont_getTool` to show the required inputs and permissions for `bitpont_bridgeQuote`. Stop after reading the schema.

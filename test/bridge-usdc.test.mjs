@@ -5,7 +5,7 @@ import { lookup } from '../examples/bridge-usdc.mjs'
 const name = 'bitpont_read_bridge_tokens'
 const row = { chainId: 'evm:42161', symbol: 'USDC', address: '0x' + 'a'.repeat(40),
   decimals: 6, isNative: false }
-function fixture({ override = {}, tokens = [row] } = {}) {
+function fixture({ override = {}, tokens = [row], routeResult } = {}) {
   const calls = []
   async function send(url, options) {
     assert.equal(url, 'https://www.bitpont.com/api/v1/mcp')
@@ -27,7 +27,7 @@ function fixture({ override = {}, tokens = [row] } = {}) {
     if (message.id === 2) return reply({ structuredContent: { name, id: 'bridge.tokens',
       method: 'GET', scope: 'discovery:read', publicAccess: true,
       annotations: { readOnlyHint: true, destructiveHint: false }, ...override } })
-    return reply({ structuredContent: { resource: 'bridge.tokens', state: 'partial',
+    return reply({ structuredContent: routeResult ?? { resource: 'bridge.tokens', state: 'partial',
       freshness: 'unknown', observedAt: null, data: { isPartial: true, tokens } } })
   }
   return { calls, send }
@@ -181,4 +181,85 @@ test('normalizes address case, binds each reference to its chain and skips unrev
   assert.equal((await inspect('evm:196')).circleReference.status, 'not-returned')
   assert.equal((await inspect('evm:97477')).circleReference, null)
   assert.equal((await lookup()).circleReference, null)
+})
+
+const routeArgs = ['--route', 'evm:42161', 'evm:480']
+const arb = { chainId: 'evm:42161', symbol: 'USDC', decimals: 6,
+  address: '0xaf88d065e77c8cc2239327c5edb3a432268e5831' }
+const world = { ...arb, chainId: 'evm:480', address: '0x79a02482a880bce3f13e09da970dc34db4cd24d1' }
+const path = '/bridge/arbitrum/usdc/evm-480/usdc/'
+const item = { from: arb, to: world, path }
+const routeData = { total: 1, items: [item], nextOffset: null }
+const routeResult = { resource: 'agent.bridgeRouteSearch', state: 'available', data: routeData }
+const routeMetadata = { name: 'bitpont_bridgeRouteSearch', id: 'bridgeRouteSearch', method: 'POST' }
+const inputs = { sourceNetwork: arb.chainId, destinationNetwork: world.chainId,
+  from: arb.address, to: world.address, limit: 2 }
+
+test('route lookup checks permissions and asks for the same two contracts over MCP and HTTP', async () => {
+  const { calls, send } = fixture({ override: routeMetadata, routeResult })
+  const mcp = await lookup(['--live', ...routeArgs], send)
+  assert.equal(calls.length, 4)
+  assert.deepEqual(calls[2].params, { name: 'bitpont_getTool', arguments: { name: routeMetadata.name } })
+  assert.deepEqual(calls[3].params, { name: 'bitpont_callTool',
+    arguments: { name: routeMetadata.name, arguments: inputs } })
+  assert.equal(mcp.source, 'https://www.bitpont.com/api/v1/mcp')
+  assert.equal(mcp.status, 'listed')
+  assert.equal(mcp.routeUrl, 'https://www.bitpont.com' + path)
+  assert.equal(mcp.freshness, 'unknown')
+  const endpoint = 'https://www.bitpont.com/api/v1/agent/research/bridge-routes'
+  let requests = 0
+  const http = await lookup(['--live', '--api', ...routeArgs], async (url, opts) => {
+    requests++
+    assert.equal(url, endpoint)
+    assert.equal(opts.method, 'POST')
+    assert.equal(opts.credentials, 'omit')
+    assert.equal(opts.redirect, 'error')
+    assert.deepEqual(opts.headers, { 'Content-Type': 'application/json' })
+    assert.deepEqual(JSON.parse(opts.body), inputs)
+    return Response.json(routeResult)
+  })
+  assert.equal(requests, 1)
+  assert.deepEqual(http, { ...mcp, source: endpoint })
+})
+
+test('routes need live opt-in, two reviewed chains and a public read-only search', async () => {
+  for (const args of [routeArgs, ['--live', '--route', arb.chainId, arb.chainId],
+    ['--live', '--api', '--route', 'evm:97477', world.chainId], ['--live', ...routeArgs, 'extra']]) {
+    const { send, calls } = fixture()
+    await assert.rejects(lookup(args, send), /Usage|reviewed/)
+    assert.equal(calls.length, 0)
+  }
+  for (const change of [{ id: 'bridgeQuote' }, { name }, { method: 'GET' }, { publicAccess: false },
+    { scope: 'quotes:read' }, { annotations: { readOnlyHint: true, destructiveHint: true } }]) {
+    const { send, calls } = fixture({ override: { ...routeMetadata, ...change }, routeResult })
+    await assert.rejects(lookup(['--live', ...routeArgs], send), /read-only/)
+    assert.equal(calls.length, 3)
+  }
+})
+
+const readRoute = result => lookup(['--live', '--api', ...routeArgs], async () => Response.json(result))
+
+test('empty route search yields no link, and incomplete or ambiguous responses stop', async () => {
+  const empty = await readRoute({ ...routeResult, data: { total: 0, items: [], nextOffset: null } })
+  assert.equal(empty.status, 'not-returned')
+  assert.equal(empty.routeUrl, null)
+  for (const change of [{ state: 'partial' }, { resource: 'other' }, { data: null }])
+    await assert.rejects(readRoute({ ...routeResult, ...change }), /Incomplete/)
+  for (const change of [{ isPartial: true }, { nextOffset: 1 }, { items: [] }, { total: 2, items: [item, item] }])
+    await assert.rejects(readRoute({ ...routeResult, data: { ...routeData, ...change } }), /Incomplete/)
+})
+
+test('route identity binds both contracts, their direction and the exact Bitpont path', async () => {
+  for (const change of [{ from: world, to: arb }, { from: { ...arb, chainId: world.chainId } },
+    { to: { ...world, address: arb.address } }, { to: { ...world, decimals: 18 } },
+    { from: { ...arb, symbol: 'USDC.e' } }, { path: '//example.org' }, { path: path + '?extra' },
+    { path: '/bridge/evm-480/usdc/arbitrum/usdc/' }]) {
+    const data = { ...routeData, items: [{ ...item, ...change }] }
+    await assert.rejects(readRoute({ ...routeResult, data }), /identity/)
+  }
+  const reverse = '/bridge/evm-480/usdc/arbitrum/usdc/'
+  const data = { ...routeData, items: [{ from: world, to: arb, path: reverse }] }
+  const result = await lookup(['--live', '--api', '--route', world.chainId, arb.chainId],
+    async () => Response.json({ ...routeResult, data }))
+  assert.equal(result.routeUrl, 'https://www.bitpont.com' + reverse)
 })
