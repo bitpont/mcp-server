@@ -26,13 +26,33 @@ The Kiro link sets up the same endpoint with no tools set to auto-approve.
 
 ### Try a read-only request
 
-Ask the connected agent the following question. Discovery needs no API key or wallet.
+Try this prompt in the connected client. The pair lookup needs no wallet or API key.
+
+> Find `spotPairSearch` in Bitpont and inspect its permissions. If it is a public, read-only lookup, find USDC to ETH on Base. Show the network, both token addresses and the pair path. Stop before requesting a quote.
+
+Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, check that its arguments match the following object.
+
+```json
+{
+  "name": "bitpont_spotPairSearch",
+  "arguments": {
+    "network": "base",
+    "from": "USDC",
+    "to": "ETH",
+    "limit": 3
+  }
+}
+```
+
+Check the response state and look in `data.items` for the network, token addresses and `path`. Compare the result with [the same request in your browser](https://www.bitpont.com/help/ai-agents/#agent-try). The path [opens USDC to ETH on Bitpont](https://www.bitpont.com/swap/base/usdc/eth/). Enter an amount there for a current estimate. The directory lookup alone cannot establish the price or available liquidity.
+
+### Inspect a tool without calling it
 
 > Use `bitpont_searchTools` to search for `bridgeQuote`. Use `bitpont_getTool` to show the required inputs and permissions for `bitpont_bridgeQuote`. Stop after reading the schema.
 
 Look for `quotes:read` and six inputs, `sourceChain`, `from`, `destinationChain`, `to`, `amount` and `slippageBps`. The two discovery calls inspect the tool without requesting a quote. [Open Bitpont Bridge](https://www.bitpont.com/bridge/) to choose a route and review current terms.
 
-The third default tool, `bitpont_callTool`, can perform actions. Keep approval enabled and review permissions before dispatch. The hosted server receives the inputs you send. Keep private keys and seed phrases out of prompts and client configuration.
+The hosted server receives the inputs you send. Keep private keys and seed phrases out of prompts and client configuration.
 
 [Browser tool search](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/#field-example) · [API quickstart](https://www.bitpont.com/developers/quickstart/) · [Access and limits](https://www.bitpont.com/developers/free-access/) · [Integration enquiries](https://www.bitpont.com/business/#partner-start)
 
