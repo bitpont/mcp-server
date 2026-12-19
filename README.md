@@ -14,9 +14,13 @@ https://www.bitpont.com/api/v1/mcp
 
 For public discovery, choose **None** if asked for authentication. Leave the authorization header empty. Keep tool approvals on. Check permissions before dispatch because some tools can submit transactions. Never enter private keys or seed phrases.
 
-[Review in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522bitpont%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fwww.bitpont.com%252Fapi%252Fv1%252Fmcp%2522%257D) · [Add to Cursor](https://cursor.com/install-mcp?config=eyJ1cmwiOiJodHRwczovL3d3dy5iaXRwb250LmNvbS9hcGkvdjEvbWNwIn0%3D&name=bitpont)
+[Review in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522bitpont%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fwww.bitpont.com%252Fapi%252Fv1%252Fmcp%2522%257D) · [Add to Cursor](https://cursor.com/install-mcp?config=eyJ1cmwiOiJodHRwczovL3d3dy5iaXRwb250LmNvbS9hcGkvdjEvbWNwIn0%3D&name=bitpont) · [Add to Replit](https://replit.com/integrations?mcp=eyJkaXNwbGF5TmFtZSI6ImJpdHBvbnQiLCJiYXNlVXJsIjoiaHR0cHM6Ly93d3cuYml0cG9udC5jb20vYXBpL3YxL21jcCJ9)
 
 Check that the server is named `bitpont` and points to `https://www.bitpont.com/api/v1/mcp` before you confirm. Keep individual tool approvals enabled. If the editor does not open, use its project settings below.
+
+In Replit, choose a **personal MCP server**. A saved connection makes tools available to Agent across your projects. Bitpont receives the arguments you send. Review each call to `bitpont_callTool` because it can change state. Start with a search only.
+
+> Use only Bitpont’s `bitpont_searchTools` to find bridge quote tools. List their names and stop. Do not request a quote or call the dispatcher.
 
 ### Try a read-only request
 
