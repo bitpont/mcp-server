@@ -170,3 +170,102 @@ jobs:
           assert kiro["name"] == "bitpont" and parse(kiro["config"]) == {"url": endpoint, "autoApprove": []}
           print(f"Verified {len(docs)} Markdown files, 7 connection files and 5 installer links offline.")
           PY
+
+  live-contracts:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check public schemas on Bitpont without dispatching tools
+        shell: bash
+        run: |
+          python3 -I -S -B - <<'PY'
+          import json
+          import subprocess
+
+          endpoint = "https://www.bitpont.com/api/v1/mcp"
+          version = "2025-11-25"
+
+
+          def unique(pairs):
+              obj = dict(pairs)
+              assert len(obj) == len(pairs), "Duplicate response key"
+              return obj
+
+
+          def rpc(method, params, number=None):
+              assert method in {"initialize", "notifications/initialized", "tools/list", "tools/call"}
+              if method == "tools/call":
+                  assert params["name"] == "bitpont_getTool"
+                  assert set(params["arguments"]) == {"name"}
+                  assert params["arguments"]["name"] in checks
+              body = {"jsonrpc": "2.0", "method": method, "params": params}
+              if number is not None:
+                  body["id"] = number
+              raw = subprocess.check_output([
+                  "curl", "--disable", "--silent", "--show-error", "--fail", "--proto", "=https",
+                  "--max-time", "15", "--max-filesize", "262144", "--write-out", "\n%{http_code}",
+                  "-H", "Content-Type: application/json", "-H", "Accept: application/json, text/event-stream",
+                  "-H", "MCP-Protocol-Version: " + version, "--data-binary", json.dumps(body), endpoint,
+              ], timeout=20)
+              content, status = raw.rsplit(b"\n", 1)
+              if number is None:
+                  assert status in {b"202", b"204"} and not content.strip(), "Expected an empty acknowledgement"
+                  return
+              assert status == b"200", "Unexpected HTTP response"
+              msg = json.loads(content, object_pairs_hook=unique)
+              assert msg["jsonrpc"] == "2.0" and msg["id"] == number and "error" not in msg, method
+              return msg["result"]
+
+
+          init = rpc("initialize", {
+              "protocolVersion": version, "capabilities": {},
+              "clientInfo": {"name": "bitpont-github-compatibility", "version": "1.0.0"}
+          }, 1)
+          assert init["protocolVersion"] == version and init["serverInfo"]["name"] == "bitpont"
+          assert "tools" in init["capabilities"]
+          rpc("notifications/initialized", {})
+          page = rpc("tools/list", {}, 2)
+          tools = {item["name"]: item for item in page["tools"]}
+          assert not page.get("nextCursor") and len(page["tools"]) == 3
+          assert set(tools) == {"bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"}
+          for name, tool in tools.items():
+              dispatch = name == "bitpont_callTool"
+              assert tool["annotations"]["readOnlyHint"] is (not dispatch), name
+              assert tool["annotations"]["destructiveHint"] is dispatch, name
+          assert set(tools["bitpont_getTool"]["inputSchema"]["required"]) == {"name"}
+          assert set(tools["bitpont_callTool"]["inputSchema"]["required"]) == {"name", "arguments"}
+
+          # The only invocation below is schema lookup. Never dispatch the named capability.
+          checks = {
+              "bitpont_spotPairSearch": ("discovery:read", True, set()),
+              "bitpont_checkWorkflow": ("discovery:read", True, {"calls"}),
+              "bitpont_solQuote": ("quotes:read", False, {"inputMint", "outputMint", "amount", "slippageBps"}),
+              "bitpont_bridgeQuote": ("quotes:read", False,
+                  {"sourceChain", "from", "destinationChain", "to", "amount", "slippageBps"}),
+              "bitpont_swapReceipt": ("positions:read", True, {"executionId"}),
+              "bitpont_tradeReceipt": ("positions:read", True, {"executionId"}),
+              "bitpont_bridgeStatus": ("positions:read", True,
+                  {"sourceChain", "destinationChain", "orderId", "sourceTxHash"}),
+              "bitpont_bridgeFeeFollow": ("positions:read", True, {"network", "orderId"}),
+              "bitpont_bridgeFeeReceipt": ("positions:read", True, {"network", "orderId", "creationHash"}),
+              "bitpont_solBridgeFeeReceipt": ("positions:read", True, {"orderId", "signature"}),
+          }
+          for number, (name, (scope, read_only, required)) in enumerate(checks.items(), start=3):
+              result = rpc("tools/call", {"name": "bitpont_getTool", "arguments": {"name": name}}, number)
+              assert result.get("isError", False) is False, name
+              tool = result["structuredContent"]
+              assert tool["name"] == name and tool["local"] is False, name
+              assert tool["method"] == "POST" and tool["scope"] == scope and tool["publicAccess"] is True, name
+              assert tool["annotations"]["readOnlyHint"] is read_only, name
+              assert tool["annotations"]["destructiveHint"] is False, name
+              schema = tool["inputSchema"]
+              assert schema["type"] == "object" and set(schema.get("required", [])) == required, name
+              assert required <= set(schema["properties"]), name
+              if name == "bitpont_spotPairSearch":
+                  assert {"network", "from", "to", "limit"} <= set(schema["properties"]), name
+              print("Verified", name)
+          print("Hosted default tool list and ten capability contracts passed.")
+          PY

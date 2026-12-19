@@ -81,6 +81,25 @@ Check the [current route fees](https://www.bitpont.com/fees/) on Bitpont.com. Th
 
 Compare the quote and wallet review for the same route, tokens, amount and minimum received. Check which token pays any Bitpont fee and how much is charged. Treat a missing fee as unknown. If the terms change or the wallet request differs, stop and request a fresh quote. Review each new product’s terms separately.
 
+## Verify an outcome on Bitpont.com
+
+For a proposed workflow, [validate the inputs](https://www.bitpont.com/help/ai-agents/validate-agent-workflows/) with `bitpont_checkWorkflow`. A successful check with `executed: false` validates the plan without requesting the proposed quotes.
+
+For an existing execution, return to its original workspace. [Open Trade receipt](https://www.bitpont.com/portfolio/activity/#portfolioSwapReceipt), enter the execution ID and choose **Check receipt**. If the ID is missing, [recover the original operation](https://www.bitpont.com/developers/agent-recovery/#next-action) before trying again.
+
+| Evidence | Inspect with `bitpont_getTool` | What to compare |
+| --- | --- | --- |
+| Execution record | `bitpont_tradeReceipt` | The original execution ID and the venue, output, delivery and fee states. |
+| [Jupiter or fee-bearing KyberSwap](https://www.bitpont.com/help/ai-agents/verified-swap-receipts/) | `bitpont_swapReceipt` | Match wallet, network, token and transaction. Compare attributable `actualOutput` with `minimumOutput` in the same base units. |
+| [Direct deBridge delivery](https://www.bitpont.com/bridge/#bridgeHistory) | `bitpont_bridgeStatus` | Match both chains, the order ID and source transaction hash. Wait for destination delivery. |
+| [Bridge fee collection](https://www.bitpont.com/help/ai-agents/cross-chain-bridge/) | `bitpont_bridgeFeeFollow` | Check collection separately. Use `bitpont_bridgeFeeReceipt` for EVM evidence or `bitpont_solBridgeFeeReceipt` for a finalized Solana withdrawal. |
+
+Discovering a schema never proves settlement. Use a trusted client and approve each actual lookup separately. Keep workspace secrets out of prompts and GitHub. For eligible swaps, check the fee token and recipient. Count the received amount only when `fee.state` is `verified` and `fee.receivedAmount` is present. Leave missing evidence unresolved. Bridge fee collection can finish after delivery.
+
+### Check the live connection
+
+Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It verifies the default tool list and retrieves ten public schemas with `bitpont_getTool`. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
+
 ## Client setup
 
 If an installer asks for OAuth for this public lookup, use the manual Streamable HTTP setup.
