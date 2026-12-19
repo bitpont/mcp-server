@@ -2,7 +2,7 @@
 
 [Connect to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to check token identities, inspect supported networks and find market pages in your AI client. This repository provides connection settings and usage guides. You can connect without installing a server or cloning this repository.
 
-[Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Compare bridge routes](https://www.bitpont.com/bridge/)
+[Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/#bridgeTicket)
 
 ## Connect to the hosted server
 
@@ -60,6 +60,20 @@ Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bit
 ```
 
 </details>
+
+## Try a market check
+
+**Market data** · Inspect each capability with `bitpont_getTool`. For a public GET, verify `discovery:read` and `readOnlyHint: true` before allowing that specific lookup.
+
+- [BTC perpetuals](https://www.bitpont.com/perps/hyperliquid/btc/) — Ask `bitpont_read_hyperliquid_snapshot` for `kind` of `perp` and `market` of `perp:0`. Check BTC/USD and the observation time. Stop if the snapshot is stale.
+- [Aave USDC on Ethereum](https://www.bitpont.com/earn/ethereum/aave/usdc/) and [Base](https://www.bitpont.com/earn/base/aave/usdc/) — Compare `bitpont_read_aave_reserve` for each network. Match the USDC contract and check the paused and frozen flags before comparing supply APY.
+
+**Optional quotes** · `bitpont_solQuote` and `bitpont_bridgeQuote` use POST with `quotes:read` and `readOnlyHint: false`. Review the exact tool name and inputs separately. If your client allows only read-only tools, keep that setting and use the market links.
+
+- [SOL to USDC](https://www.bitpont.com/swap/sol/usdc/) — Enter 0.01 SOL. [Check the four API inputs](https://www.bitpont.com/help/ai-agents/swaps-and-limit-orders/#field-example) before requesting the same estimate through MCP.
+- [Ethereum to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/#bridgeTicket) — Enter 100 USDC and compare available routes. The [direct deBridge example](https://www.bitpont.com/help/ai-agents/cross-chain-bridge/) uses token contracts and an amount in base units. Leave wallet, recipient and workspace fields out.
+
+[Copy a prompt for any of the four checks](https://github.com/bitpont/bitpont/blob/main/docs/MARKETS.md). A quote is an estimate. Stop before preparing or submitting a transaction.
 
 ## Before approving a swap or bridge
 
