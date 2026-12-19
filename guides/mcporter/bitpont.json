@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bitpont": {
+      "baseUrl": "https://www.bitpont.com/api/v1/mcp"
+    }
+  },
+  "imports": []
+}

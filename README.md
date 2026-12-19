@@ -89,6 +89,13 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 </details>
 
 <details>
+<summary>MCPorter · find a Base treasury page from the terminal</summary>
+
+[Use the MCPorter configuration and commands](guides/mcporter/README.md) to check Bitpont’s public search permissions, then find the [Safe dashboard for Base](https://www.bitpont.com/treasury/base/multisig-lending/). This lookup uses a separate configuration file and requires no model, wallet or API key.
+
+</details>
+
+<details>
 <summary>DeepChat · import a public HTTP connection</summary>
 
 In **Settings → MCP Servers**, check for an existing Bitpont connection. If there is none, add a server and paste the contents of [bitpont-deepchat.json](examples/bitpont-deepchat.json) into the JSON configuration field. Parse the JSON and check that the server uses HTTP, the URL is `https://www.bitpont.com/api/v1/mcp` and authentication is set to **None**. Save it, then enable it when needed. No local command, custom header or wallet is needed.
