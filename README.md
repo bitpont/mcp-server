@@ -1,10 +1,10 @@
 # Bitpont MCP server
 
-Connect an AI agent to [Bitpont.com](https://www.bitpont.com/help/ai-agents/) to look up markets, inspect bridge routes and request swap estimates. The hosted connection works without a local server.
+[Connect an AI agent to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to look up markets, inspect bridge routes and request swap estimates. The hosted connection works without a local server.
 
 ## Connect to the hosted server
 
-Choose **Streamable HTTP** in your [MCP client](https://www.bitpont.com/developers/agent-connections/). Name the server `bitpont` and paste this URL.
+Choose **Streamable HTTP** in your MCP client. Name the server `bitpont` and paste this URL.
 
 ```text
 https://www.bitpont.com/api/v1/mcp
@@ -143,6 +143,6 @@ The default catalogue exposes search, schema lookup and dispatch. **Local stdio 
 | `node bitpont-agent-mcp.mjs --live` | Load catalogue metadata from Bitpont over the network. |
 | `node bitpont-agent-mcp.mjs --help` | Print all supported flags and product IDs. |
 
-Use the [connection guide](https://www.bitpont.com/developers/agent-connections/) for hosted MCP, workspace identity and wallet setup. The bundled snapshot is the unmodified [Bitpont download](https://www.bitpont.com/assets/sdk/bitpont-agent-mcp.mjs). A discovered schema describes capabilities at that revision. Live availability can change.
+Use the [connection guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) for hosted MCP, workspace identity and wallet setup. The bundled snapshot is the unmodified [Bitpont download](https://www.bitpont.com/assets/sdk/bitpont-agent-mcp.mjs). A discovered schema describes capabilities at that revision. Live availability can change.
 
 [License](LICENSE) · [Contributing](CONTRIBUTING.md)
