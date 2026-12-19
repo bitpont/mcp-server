@@ -148,6 +148,19 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 </details>
 
 <details>
+<summary>Goose Desktop · review the hosted connection</summary>
+
+1. Choose **Manual Approval** before adding Bitpont. If it is already connected, check the URL and skip installation.
+2. [Review Bitpont in Goose Desktop](https://goose-docs.ai/extension/?url=https%3A%2F%2Fwww.bitpont.com%2Fapi%2Fv1%2Fmcp&type=streamable_http&id=bitpont&name=bitpont&description=Compare%20swap%20and%20bridge%20quotes.%20Review%20dispatch%20before%20use.). Confirm **Streamable HTTP** and `https://www.bitpont.com/api/v1/mcp`. Public searches need no headers or wallet.
+3. Set `bitpont_callTool` to **Ask Before** in tool permissions. It can change state. For discovery alone, choose **Never Allow** for that tool. Bitpont receives the arguments of calls you allow.
+
+> Use only `bitpont_searchTools` to find USDC bridge lookups. List the matching tools and stop before dispatch.
+
+[Check the connection on Bitpont](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/)
+
+</details>
+
+<details>
 <summary>DeepChat · import a public HTTP connection</summary>
 
 In **Settings → MCP Servers**, check for an existing Bitpont connection. If there is none, add a server and paste the contents of [bitpont-deepchat.json](examples/bitpont-deepchat.json) into the JSON configuration field. Parse the JSON and check that the server uses HTTP, the URL is `https://www.bitpont.com/api/v1/mcp` and authentication is set to **None**. Save it, then enable it when needed. No local command, custom header or wallet is needed.
