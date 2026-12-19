@@ -10,7 +10,40 @@ Choose **Streamable HTTP** in your MCP client. Name the server `bitpont` and pas
 https://www.bitpont.com/api/v1/mcp
 ```
 
-For clients that accept a remote URL in `mcpServers`, use this configuration.
+Already connected? Skip to the [first read-only request](#try-a-read-only-request). Otherwise choose one setup method. If you already have a server named `bitpont`, check its URL before adding one.
+
+<details>
+<summary>Codex CLI · add to your user configuration</summary>
+
+Run these commands in your terminal.
+
+```sh
+codex mcp add bitpont --url https://www.bitpont.com/api/v1/mcp
+codex mcp get bitpont
+```
+
+Check for `transport: streamable_http` and the URL above. This checks the saved settings. Try the lookup below to confirm that tools respond. To remove this entry, run `codex mcp remove bitpont`.
+
+</details>
+
+<details>
+<summary>Claude Code · add for this project only</summary>
+
+From your project directory, run these commands.
+
+```sh
+claude mcp add --transport http --scope local bitpont https://www.bitpont.com/api/v1/mcp
+claude mcp get bitpont
+```
+
+Look for `Connected` and the URL above. This configuration is private to you in the current project. To remove it, run `claude mcp remove bitpont --scope local`.
+
+</details>
+
+<details>
+<summary>Other clients that accept a remote URL in mcpServers</summary>
+
+Add the `bitpont` entry alongside any existing servers.
 
 ```json
 {
@@ -19,6 +52,8 @@ For clients that accept a remote URL in `mcpServers`, use this configuration.
   }
 }
 ```
+
+</details>
 
 [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=bitpont&config=%7B%22url%22%3A%22https%3A%2F%2Fwww.bitpont.com%2Fapi%2Fv1%2Fmcp%22%2C%22autoApprove%22%3A%5B%5D%7D)
 
@@ -45,6 +80,17 @@ Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bit
 ```
 
 Check the response state and look in `data.items` for the network, token addresses and `path`. Compare the result with [the same request in your browser](https://www.bitpont.com/help/ai-agents/#agent-try). The path [opens USDC to ETH on Bitpont](https://www.bitpont.com/swap/base/usdc/eth/). Enter an amount there for a current estimate. The directory lookup alone cannot establish the price or available liquidity.
+
+### Look up native ETH on Arbitrum and HYPE on HyperEVM
+
+Keep `from` set to `USDC` and change two fields in the request above. Match both token addresses and the network before opening the returned path on Bitpont.com.
+
+| `network` | `to` | Pair to compare |
+| --- | --- | --- |
+| `arbitrum` | `ETH` | [USDC to native ETH on Arbitrum](https://www.bitpont.com/swap/arbitrum/usdc/eth/) |
+| `hyperevm` | `HYPE` | [USDC to native HYPE on HyperEVM](https://www.bitpont.com/swap/hyperevm/usdc/hype/) |
+
+On HyperEVM, a search for HYPE can also return tokens with similar symbols. For native HYPE, check that `to.chainId` is `evm:999` and `to.address` is `0x0000000000000000000000000000000000000000`. Bitpont uses this value as a native asset identifier. Never use it as a transfer destination.
 
 ### Compare USDC contracts through the hosted server
 
