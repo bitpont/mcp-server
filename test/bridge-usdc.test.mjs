@@ -153,3 +153,32 @@ test('API access requires explicit opt-in and stops on failures or mixed network
   })), /identity/)
   await assert.rejects(lookup(args, async () => Response.json({ state: 'unavailable' })), /unavailable/)
 })
+
+test('matches only the documented Arc ERC-20 interface among identical symbols', async () => {
+  const chainId = 'evm:5042'
+  const contract = { ...row, chainId, address: '0x3600000000000000000000000000000000000000' }
+  const gas = { ...row, chainId, address: '0x' + '0'.repeat(40), decimals: 18, isNative: true }
+  const other = { ...row, chainId, isVerified: true }
+  const run = tokens => lookup(['--live', '--chain', chainId], fixture({ tokens }).send)
+  const result = await run([other, gas, contract])
+  assert.equal(result.matches.length, 3)
+  assert.equal(result.circleReference.address, contract.address)
+  assert.equal(result.circleReference.status, 'matched')
+  assert.equal(result.partial, true)
+  assert.equal((await run([gas, other])).circleReference.status, 'not-returned')
+  for (const change of [{ symbol: 'USDC.e' }, { decimals: 18 }, { isNative: true }]) {
+    const mismatch = await run([{ ...contract, ...change }])
+    assert.equal(mismatch.circleReference.status, 'metadata-mismatch')
+  }
+  const conflict = await run([contract, { ...contract, symbol: 'OTHER' }])
+  assert.equal(conflict.circleReference.status, 'metadata-mismatch')
+})
+
+test('normalizes address case, binds each reference to its chain and skips unreviewed networks', async () => {
+  const arb = { ...row, address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831' }
+  const inspect = chainId => lookup(['--live', '--chain', chainId], fixture({ tokens: [{ ...arb, chainId }] }).send)
+  assert.equal((await inspect('evm:42161')).circleReference.status, 'matched')
+  assert.equal((await inspect('evm:196')).circleReference.status, 'not-returned')
+  assert.equal((await inspect('evm:97477')).circleReference, null)
+  assert.equal((await lookup()).circleReference, null)
+})

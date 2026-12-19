@@ -26,6 +26,32 @@ const networks = new Map([
   ['evm:7777777', 'Zora']
 ])
 
+// Mainnet ERC-20 addresses from Circle. A matching ticker or provider flag is insufficient.
+// https://developers.circle.com/stablecoins/usdc-contract-addresses
+const circleContracts = new Map([
+  ['evm:42161', '0xaf88d065e77c8cc2239327c5edb3a432268e5831'], // Arbitrum
+  ['evm:5042', '0x3600000000000000000000000000000000000000'], // Arc
+  ['evm:81224', '0xd996633a415985dbd7d6d12f4a4343e31f5037cf'], // Codex
+  ['evm:999', '0xb88339cb7199b77e23db6e890353e22632ba630f'], // HyperEVM
+  ['evm:9745', '0x2d661c89d812261039af9764eceaaee884f5f67f'], // Plasma
+  ['evm:480', '0x79a02482a880bce3f13e09da970dc34db4cd24d1'], // World Chain
+  ['evm:196', '0xb6ceceab302e2e4948951ee7843fc24e92933061'], // X Layer
+])
+
+function compareCircleContract(chainId, tokens) {
+  const address = circleContracts.get(chainId)
+  if (!address) return null
+  const rows = tokens.filter(t => typeof t.address === 'string' && t.address.toLowerCase() === address)
+  // Every row at the address must agree. On Arc the gas balance has a separate 18-decimal representation.
+  const agrees = rows.every(t => t.symbol === 'USDC' && t.decimals === 6 && t.isNative === false)
+  return {
+    address,
+    checkedOn: '2026-12-19',
+    source: 'https://developers.circle.com/stablecoins/usdc-contract-addresses',
+    status: !rows.length ? 'not-returned' : agrees ? 'matched' : 'metadata-mismatch'
+  }
+}
+
 function destinations(chainId) {
   const slug = chainId === 'evm:42161' ? 'arbitrum' : chainId.replace(':', '-')
   const query = new URLSearchParams({ chainId, q: 'USDC' })
@@ -129,6 +155,7 @@ export async function lookup(argv = [], send = fetch) {
   }
   const source = api ? links.apiUrl : live ? endpoint : 'synthetic'
   return { source, network: networks.get(chainId), chainId, symbol: 'USDC', ...links,
+    circleReference: live ? compareCircleContract(chainId, result.data.tokens) : null,
     otherSymbols: [...otherSymbols].sort(),
     state: result.state, partial: result.state === 'partial' || result.data.isPartial === true,
     freshness: result.freshness ?? 'unknown', observedAt: result.observedAt ?? null,

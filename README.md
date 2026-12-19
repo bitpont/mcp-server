@@ -109,7 +109,18 @@ node examples/bridge-usdc.mjs --live --chain evm:9745    # Plasma
 node examples/bridge-usdc.mjs --live --api --chain evm:97477  # Doma via HTTP
 ```
 
-Compare the address, decimals and native flag of each exact symbol match. For example, on Arc the native USDC balance uses 18 decimals and its ERC-20 interface uses six. A partial response may omit tokens. Unknown freshness means the observation time is unconfirmed.
+**Check the contract before choosing a token.** The `matches` list includes every exact ticker match. On [Arc](https://www.bitpont.com/bridge/networks/evm-5042/), for example, different assets can use the USDC ticker. The [native gas balance uses 18 decimals and the ERC-20 interface uses six](https://docs.arc.io/arc/references/contract-addresses). To inspect the raw records, open the [Bitpont API lookup](https://www.bitpont.com/api/v1/read/bridge.tokens?chainId=evm%3A5042&q=USDC).
+
+Live MCP and HTTP results include `circleReference` for Arbitrum, Arc, Codex, HyperEVM, Plasma, World Chain and X Layer. The example uses a local copy of [Circle’s mainnet USDC addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses) checked on 19 December 2026. Recheck the issuer source before production use.
+
+| Result | Meaning |
+| --- | --- |
+| `matched` | On the requested chain, the listed address was returned as USDC with six decimals and `isNative: false` for the ERC-20 interface. |
+| `metadata-mismatch` | At least one row at that address has inconsistent metadata. Stop and investigate. |
+| `not-returned` | The response omitted that address. Never substitute another ticker match. |
+| `circleReference: null` | The example is offline or has no reference for this network. |
+
+The comparison does not query Circle at runtime or verify current liquidity. A partial response may omit tokens. Unknown freshness means the observation time is unconfirmed.
 
 Try the [Doma API lookup](https://www.bitpont.com/api/v1/read/bridge.tokens?chainId=evm%3A97477&q=USDC). If only `USDC.e` appears, the example lists it under `otherSymbols` and leaves `matches` empty. An empty list means no exact match was returned in this response. Never substitute a similar symbol automatically.
 
