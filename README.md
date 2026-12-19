@@ -85,6 +85,21 @@ Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bit
 
 Check the response state and look in `data.items` for the network, token addresses and `path`. Compare the result with [the same request in your browser](https://www.bitpont.com/help/ai-agents/#agent-try). The path [opens USDC to ETH on Bitpont](https://www.bitpont.com/swap/base/usdc/eth/). Enter an amount there for a current estimate. The directory lookup alone cannot establish the price or available liquidity.
 
+### Compare Aave USDC reserves with the Vercel AI SDK
+
+Use the [server-side example](guides/ai-sdk/aave-usdc.mjs) to display available reserve liquidity and the active, paused and frozen flags for [Base](https://www.bitpont.com/earn/base/aave/usdc/) and [Ethereum](https://www.bitpont.com/earn/ethereum/aave/usdc/). It reads the hosted MCP server without a model, wallet, API key or OAuth sign-in.
+
+[Download aave-usdc.mjs](https://raw.githubusercontent.com/bitpont/mcp-server/main/guides/ai-sdk/aave-usdc.mjs) into a new directory. With Node.js 24, run the following there.
+
+```sh
+npm install --prefix . --ignore-scripts --save-exact @ai-sdk/mcp@2.0.119
+node aave-usdc.mjs --live
+```
+
+Already have an [AI SDK MCP client](https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools) connected to Bitpont? Import `inspectReserves` from the example and call `await inspectReserves(client)` to reuse it. Keep the dispatcher private to the function. It checks the public read permissions and only requests `aave.reserve` for the two fixed networks.
+
+Each row includes its own observation time. The example verifies the [USDC contract](https://developers.circle.com/stablecoins/usdc-contract-addresses) and converts six-decimal amounts using strings. Compare the output with the [Ethereum API response](https://www.bitpont.com/api/v1/read/aave.reserve?network=ethereum). Reserve liquidity changes over time and cannot establish how much a wallet can withdraw. On HTTP 429, stop and follow [Bitpont’s request limits](https://www.bitpont.com/developers/free-access/).
+
 ### Look up native ETH on Arbitrum and HYPE on HyperEVM
 
 Keep `from` set to `USDC` and change two fields in the request above. Match both token addresses and the network before opening the returned path on Bitpont.com.
