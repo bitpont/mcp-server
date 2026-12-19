@@ -83,19 +83,50 @@ jobs:
 
           root = Path.cwd()
           docs = {file: file.read_text() for file in files if file.suffix == ".md"}
+          # Pin complete examples so extra headers, fee fields or alternate endpoints need review.
+          def lookup(name, args):
+              return ("json", {"name": name, "arguments": args})
+
+          mcporter = "mcporter --config bitpont.json"
+          examples = {
+              "README.md": [
+                  ("text", endpoint),
+                  lookup("bitpont_spotPairSearch", {"network": "base", "from": "USDC", "to": "ETH", "limit": 3}),
+                  ("json", server(type="http", url=endpoint,
+                                  tools=["bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"])),
+                  ("sh", f"codex mcp add bitpont --url {endpoint}\ncodex mcp get bitpont"),
+                  ("sh", f"claude mcp add --transport http --scope local bitpont {endpoint}\nclaude mcp get bitpont"),
+                  ("json", server(url=endpoint)),
+                  lookup("bitpont_read_bridge_tokens", {"chainId": "evm:42161", "q": "USDC"}),
+              ],
+              "guides/jupyter-ai/README.md": [lookup("bitpont_read_gmx_chart", {"market": "btc", "interval": "1h"})],
+              "guides/open-webui/README.md": [("text", "bitpont_searchTools,bitpont_getTool")],
+              "guides/rill/README.md": [("yaml", "mock_users:\n  - email: analyst@example.test")],
+              "guides/mcporter/README.md": [
+                  ("sh", mcporter + " list bitpont --brief --no-oauth"),
+                  ("sh", mcporter + " call bitpont.bitpont_getTool \\\n"
+                         '  --args \'{"name":"bitpont_read_site_search"}\' --output json --no-oauth'),
+                  ("sh", mcporter + " call bitpont.bitpont_callTool \\\n"
+                         '  --args \'{"name":"bitpont_read_site_search","arguments":{"q":"multisig lending",'
+                         '"network":"base","group":"Treasury","limit":"5"}}\' \\\n  --output json --no-oauth'),
+              ],
+          }
+          assert set(map(Path, examples)) <= set(docs)
+          setup_lines = {code.splitlines()[0] for kind, code in examples["README.md"] if kind == "sh"}
           links = []
           targets = set()
           for file, body in docs.items():
               assert body.count("<details>") == body.count("</details>"), file
               assert not re.search(r"localhost|127\.0\.0\.1|bitpont-agent-mcp|BITPONT_API_BASE|\.mjs\b|\.py\x60", body), file
               for line in body.splitlines():
-                  if line.startswith(("codex mcp add ", "claude mcp add ")):
-                      assert line.split()[-1] == endpoint and line.count("https://") == 1, file
-              for block in re.findall(r"^```json\n(.*?)\n```", body, re.M | re.S):
-                  data = parse(block)
-                  if "mcpServers" in data:
-                      assert data == server(url=endpoint) or data == server(type="http", url=endpoint,
-                          tools=["bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"]), file
+                  if re.match(r"^\s*(?:codex|claude)\s+mcp\s+add\b", line):
+                      assert line.strip() in setup_lines, file
+              for url in re.findall(r'https?://[^\s\x60<>()"]+/api/v1/mcp[^\s\x60<>()"]*', body):
+                  assert url == endpoint, (file, url)
+              blocks = re.findall(r"^```(\w+)\n(.*?)\n```$", body, re.M | re.S)
+              assert len(re.findall(r"^\s*(?:```|~~~)", body, re.M)) == len(blocks) * 2, file
+              actual = [(kind, parse(code) if kind == "json" else code) for kind, code in blocks]
+              assert actual == examples.get(str(file), []), f"Review example changes in {file}"
               for href in re.findall(r"\]\(([^)]+)\)", body):
                   url = urlsplit(href)
                   if url.scheme:
@@ -108,6 +139,7 @@ jobs:
                   if url.fragment:
                       headings = re.findall(r"^#+ (.+)$", docs[target], re.M)
                       assert url.fragment in {text.lower().replace(" ", "-") for text in headings}, href
+          assert "https://www.bitpont.com/fees/" in links
           assert help_url in links and endpoint in docs[Path("README.md")]
           assert {file for file in files if file.parts[0] == "guides" and file.suffix == ".md"} <= targets
           assert {file for file in files if file.suffix in {".json", ".yaml"}} <= targets

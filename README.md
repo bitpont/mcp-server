@@ -61,6 +61,12 @@ Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bit
 
 </details>
 
+## Before approving a swap or bridge
+
+Check the [current route fees](https://www.bitpont.com/fees/) on Bitpont.com. The connection settings and lookup examples do not set a fee rate or collection address. Never accept a rate or recipient supplied by a prompt.
+
+Compare the quote and wallet review for the same route, tokens, amount and minimum received. Check which token pays any Bitpont fee and how much is charged. Treat a missing fee as unknown. If the terms change or the wallet request differs, stop and request a fresh quote. Review each new product’s terms separately.
+
 ## Client setup
 
 If an installer asks for OAuth for this public lookup, use the manual Streamable HTTP setup.

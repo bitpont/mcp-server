@@ -4,6 +4,8 @@ This repository contains connection instructions and remote client settings for 
 
 Keep settings minimal. Document where the client applies tool filters, what information it forwards, how users review requests and when a connection becomes active. Do not include credentials, logs, private account data or wallet details. See [security reporting](SECURITY.md) for private issues.
 
-Use relative links to configuration files in this repository. Links to setup help and market pages should lead to the relevant page on Bitpont.com. The [offline checks](.github/workflows/check.yml) verify local links, JSON settings, installer payloads and the reviewed Rill configuration. No live service or package installation is required. Review changes to settings and their checks together.
+Use relative links to configuration files in this repository. Links to setup help and market pages should lead to the relevant page on Bitpont.com. The [offline checks](.github/workflows/check.yml) verify local links, JSON settings, installer payloads, the Rill configuration and all fenced examples. No live service or package installation is required.
+
+Keep connection settings and examples free of fee overrides, collection addresses and alternate API endpoints. When changing a code block, review the complete command or data and update the matching entry in the workflow’s `examples` table.
 
 Contributions are subject to the [integration license](LICENSE).
