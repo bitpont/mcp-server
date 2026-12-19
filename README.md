@@ -16,6 +16,33 @@ If an installer asks for OAuth before connecting, check the exact HTTPS URL abov
 
 Already connected? Skip to the [first read-only request](#try-a-read-only-request). Otherwise choose one setup method. If you already have a server named `bitpont`, check its URL before adding one.
 
+[Review in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522bitpont%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fwww.bitpont.com%252Fapi%252Fv1%252Fmcp%2522%257D) · [Add to Cursor](https://cursor.com/install-mcp?config=eyJ1cmwiOiJodHRwczovL3d3dy5iaXRwb250LmNvbS9hcGkvdjEvbWNwIn0%3D&name=bitpont)
+
+Check that the server is named `bitpont` and points to `https://www.bitpont.com/api/v1/mcp` before you confirm. Keep individual tool approvals enabled. If the editor does not open, use its project settings below.
+
+<details>
+<summary>VS Code · use GitHub Copilot</summary>
+
+For personal use, run **Chat: Open Customizations** in a Copilot session and choose **MCP Servers → Add Server**. Select HTTP, enter the endpoint above and choose **Global → Copilot Global**.
+
+For a shared project, review the workspace first. Merge this entry into `.mcp.json` at the workspace root, keeping other servers intact.
+
+```json
+{
+  "mcpServers": {
+    "bitpont": {
+      "type": "http",
+      "url": "https://www.bitpont.com/api/v1/mcp",
+      "tools": ["bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"]
+    }
+  }
+}
+```
+
+The list selects the three hosted tools. Keep approval enabled for dispatch. To inspect schemas only, remove `bitpont_callTool`. Use **MCP: List Servers** in the intended session and [try the pair lookup](#try-a-read-only-request) with dispatch enabled. See the [VS Code configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) for destination and trust settings.
+
+</details>
+
 <details>
 <summary>Codex CLI · add to your user configuration</summary>
 
@@ -45,9 +72,9 @@ Look for `Connected` and the URL above. This configuration is private to you in 
 </details>
 
 <details>
-<summary>Other clients that accept a remote URL in mcpServers</summary>
+<summary>Cursor and other clients that use mcpServers</summary>
 
-Add the `bitpont` entry alongside any existing servers.
+For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP configuration file. Merge the `bitpont` entry alongside any existing servers.
 
 ```json
 {
