@@ -3,6 +3,7 @@
 From a clean checkout with Node.js 24.2 or newer, run the offline suite.
 
 ```sh
+npm ci --ignore-scripts
 node --test
 ```
 
@@ -16,7 +17,7 @@ Check existing issues before starting. Include the expected behavior, a minimal 
 
 Review changes on the first Monday of each month. Skip a release when there are no user-facing changes. Ship urgent fixes as needed.
 
-1. Update `VERSION`, the package version and [the changelog](CHANGELOG.md). Describe compatibility and any migration steps.
+1. Update `VERSION`, the package version and [the changelog](CHANGELOG.md). Refresh `package-lock.json` with `npm install --package-lock-only --ignore-scripts`. Describe compatibility and any migration steps.
 2. Run the tests and the documented example. Check the exact revision on the default branch.
 3. Merge the reviewed version change into main. In the Bitpont repository, a change to `VERSION` in the latest commit triggers a tagged GitHub release after the tests pass. Verify the release links and archive contents.
 
