@@ -27,6 +27,30 @@ node --test
 
 Look for `bitpont_bridgeQuote`, its `quotes:read` scope and the required source and destination chains. The [example](examples/inspect.mjs) starts the server, initializes an MCP session, searches and retrieves the exact schema. It stops before requesting a quote.
 
+## Compare quote inputs by network
+
+Run the [offline input comparison](examples/quote-inputs.mjs) from a checkout. It sends only initialization and schema requests to the bundled server. It takes no wallet, token address or amount.
+
+```sh
+node examples/quote-inputs.mjs adapter arbitrum tron
+node examples/quote-inputs.mjs arc eclipse hyperevm plasma
+node examples/quote-inputs.mjs --swaps
+node examples/quote-inputs.mjs tokens routes bridge
+```
+
+For a token with six decimals, the same quantity has two representations. Read the selected tool's `amount` description before converting.
+
+| Tool | Amount for 1.25 tokens | Public address input |
+| --- | --- | --- |
+| `bitpont_swapNetworkQuote` (adapter) | `"1.25"` | Include `wallet` on EVM and Aptos even though the shared schema lists it as optional. |
+| `bitpont_quoteArbitrumSwap` | `"1250000"` | Requires `wallet`. |
+| `bitpont_tronQuote` | `"1250000"` | No wallet field. Preserve address case. |
+| `bitpont_aptosQuote` | `"1250000"` | Requires `owner`. |
+
+Use `--swaps` to see all 26 network-specific quote schemas in this snapshot. Each uses integer base units. Look up the exact token and its decimals on the selected network before converting. Changing the tool can change the input names as well as the units.
+
+For a bridge, `tokens` looks up the schema for discovery by chain ID, such as `evm:988` for Stable. The `routes` schema uses source and destination network filters. The `bridge` schema describes a direct deBridge quote. A catalogue entry alone cannot confirm a live route, provider or fee. See the [network identifiers](https://github.com/bitpont/integrations/blob/main/docs/network-reference.md#network-identifiers).
+
 ## Check the tool list before connecting a client
 
 If a client limits how many tools it can load or rejects a schema, compare the catalogue sizes with the [offline report](examples/catalogue-report.mjs).
