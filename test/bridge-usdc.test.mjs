@@ -85,3 +85,71 @@ test('stops on HTTP errors without retrying', async () => {
   }), /429/)
   assert.equal(count, 1)
 })
+
+test('network list is offline, has unique IDs and uses direct Bitpont links', async () => {
+  const { send, calls } = fixture()
+  const entries = await lookup(['--list'], send)
+  assert.equal(calls.length, 0)
+  assert.equal(entries.length, 19)
+  for (const key of ['network', 'chainId', 'apiUrl', 'networkUrl'])
+    assert.equal(new Set(entries.map(n => n[key])).size, entries.length)
+  for (const { chainId, networkUrl, apiUrl } of entries) {
+    const url = new URL(apiUrl)
+    assert.equal(url.origin + url.pathname, 'https://www.bitpont.com/api/v1/read/bridge.tokens')
+    assert.deepEqual([...url.searchParams], [['chainId', chainId], ['q', 'USDC']])
+    const slug = chainId === 'evm:42161' ? 'arbitrum' : chainId.replace(':', '-')
+    assert.equal(networkUrl, 'https://www.bitpont.com/bridge/networks/' + slug + '/')
+  }
+})
+
+test('one API request and one MCP lookup give the same matches on each listed network', async () => {
+  for (const { chainId, apiUrl } of await lookup(['--list'])) {
+    const tokens = [{ ...row, chainId }, { ...row, chainId, symbol: 'USDC.e' }]
+    const mcp = await lookup(['--live', '--chain', chainId], fixture({ tokens }).send)
+    let count = 0
+    const api = await lookup(['--live', '--api', '--chain', chainId], async (url, opts) => {
+      count++
+      assert.equal(url, apiUrl)
+      assert.equal(opts.method, 'GET')
+      assert.equal(opts.credentials, 'omit')
+      assert.equal(opts.redirect, 'error')
+      assert.ok(!opts.body && !opts.headers)
+      return Response.json({ resource: 'bridge.tokens', state: 'partial', data: { tokens } })
+    })
+    assert.equal(count, 1)
+    assert.deepEqual(api, { ...mcp, source: apiUrl })
+    assert.deepEqual(api.otherSymbols, ['USDC.e'])
+    assert.equal(api.matches.length, 1)
+  }
+})
+
+test('partial results never turn alternate symbols or missing data into a USDC match', async () => {
+  for (const symbols of [[], ['USDC.e', 'USDC.e', 'm.USDC', 'not related', 'usdc']]) {
+    const tokens = symbols.map(symbol => ({ ...row, symbol }))
+    const result = await lookup(['--live'], fixture({ tokens }).send)
+    assert.deepEqual(result.matches, [])
+    assert.deepEqual(result.otherSymbols, symbols.length ? ['USDC.e', 'm.USDC', 'usdc'] : [])
+    assert.equal(result.partial, true)
+  }
+})
+
+test('API access requires explicit opt-in and stops on failures or mixed networks', async () => {
+  const { send, calls } = fixture()
+  for (const args of [['--api'], ['--live', '--api', '--chain', 'evm:2741'],
+    ['--live', '--api', '--chain', 'evm:48900'], ['--live', '--api', '--list'],
+    ['--live', '--api', '--chain', 'evm:999&extra=1']])
+    await assert.rejects(lookup(args, send), /Usage/)
+  assert.equal(calls.length, 0)
+  const args = ['--live', '--api']
+  let count = 0
+  await assert.rejects(lookup(args, async () => {
+    count++
+    return new Response(null, { status: 429 })
+  }), /429/)
+  assert.equal(count, 1)
+  await assert.rejects(lookup(args, async () => Response.json({
+    resource: 'bridge.tokens', state: 'available',
+    data: { tokens: [{ ...row, symbol: 'USDC.e', chainId: 'evm:5042' }] }
+  })), /identity/)
+  await assert.rejects(lookup(args, async () => Response.json({ state: 'unavailable' })), /unavailable/)
+})

@@ -3,7 +3,45 @@ import { pathToFileURL } from 'node:url'
 const endpoint = 'https://www.bitpont.com/api/v1/mcp'
 const name = 'bitpont_read_bridge_tokens'
 const protocolVersion = '2025-11-25'
-const networks = new Map([['evm:42161', 'Arbitrum'], ['evm:5042', 'Arc'], ['evm:9745', 'Plasma']])
+// Bitpont identifiers for bridge discovery. A catalogue entry cannot establish route availability.
+const networks = new Map([
+  ['evm:42161', 'Arbitrum'],
+  ['evm:5042', 'Arc'],
+  ['evm:81224', 'Codex'],
+  ['evm:97477', 'Doma'],
+  ['evm:99901', 'Elysium'],
+  ['evm:685689', 'Gensyn'],
+  ['evm:999', 'HyperEVM'],
+  ['evm:169', 'Manta Pacific'],
+  ['evm:5000', 'Mantle'],
+  ['evm:1088', 'Metis'],
+  ['evm:34443', 'Mode'],
+  ['evm:42018', 'Mythos'],
+  ['evm:9745', 'Plasma'],
+  ['evm:534352', 'Scroll'],
+  ['evm:5031', 'Somnia'],
+  ['evm:1868', 'Soneium'],
+  ['evm:480', 'World Chain'],
+  ['evm:196', 'X Layer'],
+  ['evm:7777777', 'Zora']
+])
+
+function destinations(chainId) {
+  const slug = chainId === 'evm:42161' ? 'arbitrum' : chainId.replace(':', '-')
+  const query = new URLSearchParams({ chainId, q: 'USDC' })
+  return {
+    apiUrl: 'https://www.bitpont.com/api/v1/read/bridge.tokens?' + query,
+    networkUrl: 'https://www.bitpont.com/bridge/networks/' + slug + '/'
+  }
+}
+
+async function readApi(url, send) {
+  const response = await send(url, {
+    method: 'GET', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(20000)
+  })
+  if (!response.ok) throw Error('API request failed with HTTP ' + response.status)
+  return response.json()
+}
 
 async function read(chainId, send) {
   const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }
@@ -53,19 +91,35 @@ function sample(chainId) {
 }
 
 export async function lookup(argv = [], send = fetch) {
+  if (argv.length === 1 && argv[0] === '--list') {
+    return [...networks].map(([chainId, network]) => ({ chainId, network, ...destinations(chainId) }))
+  }
   const live = argv[0] === '--live'
-  const args = live ? argv.slice(1) : argv
+  const api = live && argv[1] === '--api'
+  const args = live ? argv.slice(api ? 2 : 1) : argv
   const chainId = args.length ? args[1] : 'evm:42161'
   if (args.length && (args.length !== 2 || args[0] !== '--chain' || !networks.has(chainId)))
-    throw Error('Usage: node examples/bridge-usdc.mjs [--live] [--chain evm:42161|evm:5042|evm:9745]')
-  const result = live ? await read(chainId, send) : sample(chainId)
+    throw Error('Usage: node examples/bridge-usdc.mjs --list | [--live [--api]] [--chain evm:ID]')
+  const links = live ? destinations(chainId) : { networkUrl: null, apiUrl: null }
+  let result
+  if (!live) result = sample(chainId)
+  else if (api) result = await readApi(links.apiUrl, send)
+  else result = await read(chainId, send)
   if (result?.resource !== 'bridge.tokens' || !['available', 'partial'].includes(result.state) ||
       !Array.isArray(result.data?.tokens)) throw Error('Bridge token data unavailable')
   const matches = new Map()
+  const otherSymbols = new Set()
   for (const token of result.data.tokens) {
-    if (token.symbol !== 'USDC') continue
+    if (token?.chainId !== chainId || typeof token.symbol !== 'string')
+      throw Error('Unexpected token identity')
+    if (token.symbol !== 'USDC') {
+      // Show variants without suggesting that they are interchangeable with USDC.
+      if (/^[A-Za-z0-9._-]{1,32}$/.test(token.symbol) && /usdc/i.test(token.symbol))
+        otherSymbols.add(token.symbol)
+      continue
+    }
     const { address, decimals, isNative } = token
-    if (token.chainId !== chainId || typeof address !== 'string' || !/^0x[\da-f]{40}$/i.test(address) ||
+    if (typeof address !== 'string' || !/^0x[\da-f]{40}$/i.test(address) ||
         !Number.isInteger(decimals) || decimals < 0 || decimals > 255 || typeof isNative !== 'boolean')
       throw Error('Unexpected token identity')
     const key = address.toLowerCase(), previous = matches.get(key)
@@ -73,9 +127,9 @@ export async function lookup(argv = [], send = fetch) {
       throw Error('Conflicting token metadata')
     matches.set(key, { address: key, decimals, isNative })
   }
-  const slug = chainId === 'evm:42161' ? 'arbitrum' : chainId.replace(':', '-')
-  return { source: live ? endpoint : 'synthetic', network: networks.get(chainId), chainId, symbol: 'USDC',
-    networkUrl: live ? 'https://www.bitpont.com/bridge/networks/' + slug + '/' : null,
+  const source = api ? links.apiUrl : live ? endpoint : 'synthetic'
+  return { source, network: networks.get(chainId), chainId, symbol: 'USDC', ...links,
+    otherSymbols: [...otherSymbols].sort(),
     state: result.state, partial: result.state === 'partial' || result.data.isPartial === true,
     freshness: result.freshness ?? 'unknown', observedAt: result.observedAt ?? null,
     matches: [...matches.values()] }

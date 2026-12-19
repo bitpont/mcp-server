@@ -92,18 +92,28 @@ Keep `from` set to `USDC` and change two fields in the request above. Match both
 
 On HyperEVM, a search for HYPE can also return tokens with similar symbols. For native HYPE, check that `to.chainId` is `evm:999` and `to.address` is `0x0000000000000000000000000000000000000000`. Bitpont uses this value as a native asset identifier. Never use it as a transfer destination.
 
+### Find the Eclipse pair by token symbol
+
+In the same MCP request, use `network: "eclipse"`, `from: "ETH"` and `to: "HypUSDC"`. Compare both mint addresses with the [Eclipse swap settings](https://www.bitpont.com/api/v1/agent/discovery/swap-integration?network=eclipse). The [ETH to HypUSDC page](https://www.bitpont.com/swap/eclipse/eth/usdc/) uses a shorter URL slug. Keep the token identifier returned by the API when matching a pair.
+
 ### Compare USDC contracts through the hosted server
 
-The [bridge token example](examples/bridge-usdc.mjs) checks the public tool’s permissions before looking up USDC. It needs Node.js 24 and no wallet, API key or dependencies. Run one command at a time from this checkout.
+The bridge token example checks the public tool’s permissions before looking up USDC over MCP. Use `--live --api` for one public HTTP GET instead. Both paths use the same matching rules. It needs Node.js 24 and no wallet, API key or dependencies. Run one command at a time from this checkout.
 
 ```sh
 node examples/bridge-usdc.mjs                            # Synthetic example, offline
+node examples/bridge-usdc.mjs --list                     # Network IDs and direct links, offline
 node examples/bridge-usdc.mjs --live                     # Arbitrum
 node examples/bridge-usdc.mjs --live --chain evm:5042    # Arc
 node examples/bridge-usdc.mjs --live --chain evm:9745    # Plasma
+node examples/bridge-usdc.mjs --live --api --chain evm:97477  # Doma via HTTP
 ```
 
 Compare the address, decimals and native flag of each exact symbol match. For example, on Arc the native USDC balance uses 18 decimals and its ERC-20 interface uses six. A partial response may omit tokens. Unknown freshness means the observation time is unconfirmed.
+
+Try the [Doma API lookup](https://www.bitpont.com/api/v1/read/bridge.tokens?chainId=evm%3A97477&q=USDC). If only `USDC.e` appears, the example lists it under `otherSymbols` and leaves `matches` empty. An empty list means no exact match was returned in this response. Never substitute a similar symbol automatically.
+
+Use `--list` to choose one of 19 bridge networks. Each entry includes an `apiUrl` for the public lookup and a `networkUrl` for manual review. Network names follow Bitpont’s catalog. Check the chain ID and contract against the asset issuer before using either.
 
 Open [Arbitrum](https://www.bitpont.com/bridge/networks/arbitrum/), [Arc](https://www.bitpont.com/bridge/networks/evm-5042/) or [Plasma](https://www.bitpont.com/bridge/networks/evm-9745/) on Bitpont to check a route. The lookup does not request a quote or start a transfer.
 
