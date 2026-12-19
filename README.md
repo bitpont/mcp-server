@@ -1,26 +1,53 @@
 # Bitpont MCP server
 
-[Connect an AI agent to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to look up markets, inspect bridge routes and request swap estimates. The hosted connection works without a local server.
+[Connect to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to find a token, compare swap estimates or check a bridge route in your AI client. The hosted connection works without cloning this repository or installing Node.js.
 
-For a working example without a model key, check [mSOL backing with Pydantic AI](#check-msol-backing-with-pydantic-ai), [ETH order book depth with LangChain](#compare-the-best-ask-and-visible-eth-depth-with-langchain) or [Aave reserves with the Vercel AI SDK](#compare-aave-usdc-reserves-with-the-vercel-ai-sdk).
+[Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Compare bridge routes](https://www.bitpont.com/bridge/)
 
 ## Connect to the hosted server
 
-Choose **Streamable HTTP** in your MCP client. Name the server `bitpont` and paste this URL.
+Select **Streamable HTTP**, name the connection `bitpont` and enter this server URL.
 
 ```text
 https://www.bitpont.com/api/v1/mcp
 ```
 
-**Authentication for public lookups** · Choose **None** if your client asks for an authentication method. Connecting, listing tools and running the [public pair lookup](#try-a-read-only-request) require no OAuth sign-in, API key or wallet. Omit the `Authorization` header. The [public access guide](https://www.bitpont.com/developers/free-access/) explains which reads are available and how limits work.
-
-If an installer asks for OAuth before connecting, check the exact HTTPS URL above and use your client’s manual Streamable HTTP setup. Reuse an existing connection if present. Keep approvals enabled and inspect each tool’s access requirements. Stop if your selected operation requests permissions you did not expect.
-
-Already connected? Skip to the [first read-only request](#try-a-read-only-request). Otherwise choose one setup method. If you already have a server named `bitpont`, check its URL before adding one.
+For public discovery, choose **None** if asked for authentication. Leave the authorization header empty. Keep tool approvals on. Check permissions before dispatch because some tools can submit transactions. Never enter private keys or seed phrases.
 
 [Review in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522bitpont%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fwww.bitpont.com%252Fapi%252Fv1%252Fmcp%2522%257D) · [Add to Cursor](https://cursor.com/install-mcp?config=eyJ1cmwiOiJodHRwczovL3d3dy5iaXRwb250LmNvbS9hcGkvdjEvbWNwIn0%3D&name=bitpont)
 
 Check that the server is named `bitpont` and points to `https://www.bitpont.com/api/v1/mcp` before you confirm. Keep individual tool approvals enabled. If the editor does not open, use its project settings below.
+
+### Try a read-only request
+
+Try this prompt in the connected client. The pair lookup needs no wallet or API key.
+
+> Find `spotPairSearch` in Bitpont and inspect its permissions. If it is a public, read-only lookup, find USDC to ETH on Base. Show the network, both token addresses and the pair path. Stop before requesting a quote.
+
+Check the network and token addresses in `data.items`. The `path` field should open [USDC → ETH on Base](https://www.bitpont.com/swap/base/usdc/eth/). Enter an amount on Bitpont to see current prices, minimum received and [fees](https://www.bitpont.com/fees/). A pair match alone says nothing about price or available liquidity.
+
+<details>
+<summary>Check the exact arguments for the Base lookup</summary>
+
+Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, check that its arguments match the following object.
+
+```json
+{
+  "name": "bitpont_spotPairSearch",
+  "arguments": {
+    "network": "base",
+    "from": "USDC",
+    "to": "ETH",
+    "limit": 3
+  }
+}
+```
+
+</details>
+
+## Client setup
+
+Use an existing connection if it already points to the server URL above. If an installer asks for OAuth for this public lookup, use the manual Streamable HTTP setup.
 
 <details>
 <summary>VS Code · use GitHub Copilot</summary>
@@ -126,27 +153,20 @@ Ask which inputs `bitpont_read_gmx_markets` accepts and whether it is public. Th
 
 The Kiro link sets up the same endpoint with no tools set to auto-approve.
 
-### Try a read-only request
+### Inspect a tool without calling it
 
-Try this prompt in the connected client. The pair lookup needs no wallet or API key.
+> Use `bitpont_searchTools` to search for `bridgeQuote`. Use `bitpont_getTool` to show the required inputs and permissions for `bitpont_bridgeQuote`. Stop after reading the schema.
 
-> Find `spotPairSearch` in Bitpont and inspect its permissions. If it is a public, read-only lookup, find USDC to ETH on Base. Show the network, both token addresses and the pair path. Stop before requesting a quote.
+Look for `quotes:read` and six inputs, `sourceChain`, `from`, `destinationChain`, `to`, `amount` and `slippageBps`. The two discovery calls inspect the tool without requesting a quote. [Open Bitpont Bridge](https://www.bitpont.com/bridge/) to choose a route and review current terms.
 
-Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, check that its arguments match the following object.
+[Browser tool search](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/#field-example) · [API quickstart](https://www.bitpont.com/developers/quickstart/) · [Access and limits](https://www.bitpont.com/developers/free-access/) · [Integration enquiries](https://www.bitpont.com/business/#partner-start)
 
-```json
-{
-  "name": "bitpont_spotPairSearch",
-  "arguments": {
-    "network": "base",
-    "from": "USDC",
-    "to": "ETH",
-    "limit": 3
-  }
-}
-```
+[Privacy policy](https://www.bitpont.com/privacy/) · [Support](https://www.bitpont.com/contact/) · [Tool schemas on Glama](https://glama.ai/mcp/servers/bitpont/mcp-server)
 
-Check the response state and look in `data.items` for the network, token addresses and `path`. Compare the result with [the same request in your browser](https://www.bitpont.com/help/ai-agents/#agent-try). The path [opens USDC to ETH on Bitpont](https://www.bitpont.com/swap/base/usdc/eth/). Enter an amount there for a current estimate. The directory lookup alone cannot establish the price or available liquidity.
+## More examples
+
+<details>
+<summary>Market data, token lookups and bridge examples with hosted Bitpont MCP</summary>
 
 ### Compare Aave USDC reserves with the Vercel AI SDK
 
@@ -266,17 +286,14 @@ Use `routeUrl` only when `status` is `listed`. The example requires one complete
 
 For other destinations from Arbitrum, replace the last argument with `evm:5042` for [Arc](https://www.bitpont.com/bridge/arbitrum/usdc/evm-5042/usdc/), `evm:81224` for [Codex](https://www.bitpont.com/bridge/arbitrum/usdc/evm-81224/usdc/), `evm:999` for [HyperEVM](https://www.bitpont.com/bridge/arbitrum/usdc/evm-999/usdc/) or `evm:196` for [X Layer](https://www.bitpont.com/bridge/arbitrum/usdc/evm-196/usdc/).
 
-### Inspect a tool without calling it
+</details>
 
-> Use `bitpont_searchTools` to search for `bridgeQuote`. Use `bitpont_getTool` to show the required inputs and permissions for `bitpont_bridgeQuote`. Stop after reading the schema.
+## Local compatibility
 
-Look for `quotes:read` and six inputs, `sourceChain`, `from`, `destinationChain`, `to`, `amount` and `slippageBps`. The two discovery calls inspect the tool without requesting a quote. [Open Bitpont Bridge](https://www.bitpont.com/bridge/) to choose a route and review current terms.
+For clients that only support stdio, the local adapter can inspect bundled tool descriptions offline. Live requests still use the Bitpont API by default. The `--live` option refreshes the catalogue. It does not control whether an individual tool can make a network request.
 
-The hosted server receives the inputs you send. Keep private keys and seed phrases out of prompts and client configuration.
-
-[Browser tool search](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/#field-example) · [API quickstart](https://www.bitpont.com/developers/quickstart/) · [Access and limits](https://www.bitpont.com/developers/free-access/) · [Integration enquiries](https://www.bitpont.com/business/#partner-start)
-
-[Privacy policy](https://www.bitpont.com/privacy/) · [Support](https://www.bitpont.com/contact/) · [Tool schemas on Glama](https://glama.ai/mcp/servers/bitpont/mcp-server)
+<details>
+<summary>Local setup, schema checks and catalogue options</summary>
 
 ## Inspect a tool locally
 
@@ -323,12 +340,6 @@ node examples/catalogue-report.mjs --product bridge
 node examples/catalogue-report.mjs --full
 ```
 
-| Bundled catalogue in 1.36.0 | Tools | JSON bytes |
-| --- | ---: | ---: |
-| Compact | 3 | 1,645 |
-| Bridge | 111 | 254,182 |
-| Full | 1,253 | 2,094,196 |
-
 Start with the three default tools when the client has a small context window. Search by task and inspect a single tool with `bitpont_getTool` before using it. For example, `bitpont_executionNext` requires exactly one of `requestId` or `executionId`. The detailed contract preserves this rule even when the initial tool list omits the top-level `oneOf`.
 
 The report only initializes the bundled server and requests `tools/list`. It counts UTF-8 bytes in the serialized tool array and checks for duplicate names, non-object inputs and top-level `oneOf`, `anyOf` or `allOf`. It exits with 1 for findings or 2 for an incomplete check. Token counts and client acceptance depend on the client. The hosted server can differ from this snapshot.
@@ -364,5 +375,7 @@ The default catalogue exposes search, schema lookup and dispatch. **Local stdio 
 | `node bitpont-agent-mcp.mjs --help` | Print all supported flags and product IDs. |
 
 Use the [connection guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) for hosted MCP, workspace identity and wallet setup. The bundled snapshot is the unmodified [Bitpont download](https://www.bitpont.com/assets/sdk/bitpont-agent-mcp.mjs). A discovered schema describes capabilities at that revision. Live availability can change.
+
+</details>
 
 [License](LICENSE) · [Contributing](CONTRIBUTING.md)
