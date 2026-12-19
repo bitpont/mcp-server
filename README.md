@@ -1,20 +1,42 @@
 # Bitpont MCP server
 
-Connect to Bitpont over Streamable HTTP or run the local server over standard input and output. To get started, inspect the inputs and permissions for a bridge quote. The local example uses the bundled catalogue and works offline.
-
-Before installing, you can inspect the [three tool schemas on Glama](https://glama.ai/mcp/servers/bitpont/mcp-server). Start with `bitpont_getTool` to see which inputs a quote requires. To compare routes manually, open [Bitpont Bridge](https://www.bitpont.com/bridge/) and use the same assets, networks and amount.
+Connect an AI agent to [Bitpont.com](https://www.bitpont.com/help/ai-agents/) to look up markets, inspect bridge routes and request swap estimates. The hosted connection works without a local server.
 
 ## Connect to the hosted server
 
+Choose **Streamable HTTP** in your [MCP client](https://www.bitpont.com/developers/agent-connections/). Name the server `bitpont` and paste this URL.
+
+```text
+https://www.bitpont.com/api/v1/mcp
+```
+
+For clients that accept a remote URL in `mcpServers`, use this configuration.
+
+```json
+{
+  "mcpServers": {
+    "bitpont": { "url": "https://www.bitpont.com/api/v1/mcp" }
+  }
+}
+```
+
 [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=bitpont&config=%7B%22url%22%3A%22https%3A%2F%2Fwww.bitpont.com%2Fapi%2Fv1%2Fmcp%22%2C%22autoApprove%22%3A%5B%5D%7D)
 
-The link opens Kiro with `https://www.bitpont.com/api/v1/mcp` and no tools set to auto-approve. For other clients, follow the [MCP setup guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). The hosted server receives the inputs you send.
+The Kiro link sets up the same endpoint with no tools set to auto-approve.
 
-Try this first without a wallet or API key.
+### Try a read-only request
 
-> Find `bitpont_bridgeQuote` with `bitpont_searchTools`, then use `bitpont_getTool` to show the required inputs and permissions. Stop before requesting a quote.
+Ask the connected agent the following question. Discovery needs no API key or wallet.
 
-[Privacy policy](https://www.bitpont.com/privacy/) · [Support](https://www.bitpont.com/contact/)
+> Use `bitpont_searchTools` to search for `bridgeQuote`. Use `bitpont_getTool` to show the required inputs and permissions for `bitpont_bridgeQuote`. Stop after reading the schema.
+
+Look for `quotes:read` and six inputs, `sourceChain`, `from`, `destinationChain`, `to`, `amount` and `slippageBps`. The two discovery calls inspect the tool without requesting a quote. [Open Bitpont Bridge](https://www.bitpont.com/bridge/) to choose a route and review current terms.
+
+The third default tool, `bitpont_callTool`, can perform actions. Keep approval enabled and review permissions before dispatch. The hosted server receives the inputs you send. Keep private keys and seed phrases out of prompts and client configuration.
+
+[Browser tool search](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/#field-example) · [API quickstart](https://www.bitpont.com/developers/quickstart/) · [Access and limits](https://www.bitpont.com/developers/free-access/) · [Integration enquiries](https://www.bitpont.com/business/#partner-start)
+
+[Privacy policy](https://www.bitpont.com/privacy/) · [Support](https://www.bitpont.com/contact/) · [Tool schemas on Glama](https://glama.ai/mcp/servers/bitpont/mcp-server)
 
 ## Inspect a tool locally
 
