@@ -1,10 +1,22 @@
 # Bitpont MCP server
 
-Connect an MCP client to the Bitpont tool catalogue over local standard input and output. Start by inspecting the inputs and permissions for a bridge quote. This example uses the bundled catalogue and works offline.
+Connect to Bitpont over Streamable HTTP or run the local server over standard input and output. To get started, inspect the inputs and permissions for a bridge quote. The local example uses the bundled catalogue and works offline.
 
 Before installing, you can inspect the [three tool schemas on Glama](https://glama.ai/mcp/servers/bitpont/mcp-server). Start with `bitpont_getTool` to see which inputs a quote requires. To compare routes manually, open [Bitpont Bridge](https://www.bitpont.com/bridge/) and use the same assets, networks and amount.
 
-## Inspect a tool
+## Connect to the hosted server
+
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=bitpont&config=%7B%22url%22%3A%22https%3A%2F%2Fwww.bitpont.com%2Fapi%2Fv1%2Fmcp%22%2C%22autoApprove%22%3A%5B%5D%7D)
+
+The link opens Kiro with `https://www.bitpont.com/api/v1/mcp` and no tools set to auto-approve. For other clients, follow the [MCP setup guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). The hosted server receives the inputs you send.
+
+Try this first without a wallet or API key.
+
+> Find `bitpont_bridgeQuote` with `bitpont_searchTools`, then use `bitpont_getTool` to show the required inputs and permissions. Stop before requesting a quote.
+
+[Privacy policy](https://www.bitpont.com/privacy/) · [Support](https://www.bitpont.com/contact/)
+
+## Inspect a tool locally
 
 With Node.js 24 or newer, run these commands from a checkout.
 
