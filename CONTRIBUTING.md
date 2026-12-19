@@ -1,24 +1,9 @@
-# Contribute to mcp-server
+# Contributing to the hosted MCP guide
 
-From a clean checkout with Node.js 24.2 or newer, run the offline suite.
+This repository contains connection instructions and remote client settings for [Bitpont MCP](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). Use `https://www.bitpont.com/api/v1/mcp` for Streamable HTTP. Check for an existing guide or issue before proposing changes.
 
-```sh
-npm ci --ignore-scripts
-node --test
-```
+Keep settings minimal. Document where the client applies tool filters, what information it forwards, how users review requests and when a connection becomes active. Do not include credentials, logs, private account data or wallet details. See [security reporting](SECURITY.md) for private issues.
 
-## A first contribution
+Use relative links to configuration files in this repository. Links to setup help and market pages should lead to the relevant page on Bitpont.com. The [offline checks](.github/workflows/check.yml) verify local links, JSON settings, installer payloads and the reviewed Rill configuration. No live service or package installation is required. Review changes to settings and their checks together.
 
-Add an offline test that compares the tool names in a product catalogue with the full catalogue. Every tool in that product should also appear in the full list. The bundled snapshot returns each list in one response. Live discovery can return a cursor.
-
-Check existing issues before starting. Include the expected behavior, a minimal test and the command you used to verify it. Use fabricated identifiers and amounts. Keep live requests opt-in. Avoid committing private logs, credentials or account data. See [security reporting](SECURITY.md) for private issues.
-
-## Release process
-
-Review changes on the first Monday of each month. Skip a release when there are no user-facing changes. Ship urgent fixes as needed.
-
-1. Update `VERSION`, the package version and [the changelog](CHANGELOG.md). Refresh `package-lock.json` with `npm install --package-lock-only --ignore-scripts`. Describe compatibility and any migration steps.
-2. Run the tests and the documented example. Check the exact revision on the default branch.
-3. Merge the reviewed version change into main. In the Bitpont repository, a change to `VERSION` in the latest commit triggers a tagged GitHub release after the tests pass. Verify the release links and archive contents.
-
-Contributions are distributed under the [integration license](LICENSE).
+Contributions are subject to the [integration license](LICENSE).

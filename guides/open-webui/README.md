@@ -30,8 +30,6 @@ This lookup explains how to build a request. It does not retrieve rates or autho
 
 Disable the new connector when finished. Do not rely on an exported copy to preserve the filter.
 
-## Verification
-
-Run `python3 test_import.py` from this folder to check the file offline. The test only reads the local sample.
+## Verification limits
 
 The v0.14.3 import and save functions were exercised in isolation. With local configuration and identity fixtures, the upstream connector refused the disabled entry and a non-admin user. After applying the manual filter in the fixture, its live connection returned only the two discovery tools. The initial protocol probe returned HTTP 400, then the SDK completed initialization and tool listing. The tests did not use a running Open WebUI installation, a model, an account or a tool call.

@@ -7,10 +7,3 @@ updates:
     groups:
       workflow-actions:
         patterns: ["*"]
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "monthly"
-    groups:
-      node-packages:
-        patterns: ["*"]

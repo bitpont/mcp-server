@@ -37,8 +37,6 @@ Check the dispatcher arguments before approval.
 
 Compare with [the public BTC chart response](https://www.bitpont.com/api/v1/read/gmx.chart?market=btc&interval=1h) for the same hour. Candle opening times are Unix seconds. The observation time is milliseconds. Use a candle only when `(time + 3600) * 1000 <= observedAt`. The newest row can still be forming. A price difference across venues alone does not establish a data error.
 
-## Verify or disconnect
-
-Run `node --test test/jupyter-ai.test.mjs` from the repository root to check the example offline. A separate discovery check using Jupyter AI 3.3.0 loader methods and test identifiers reached the hosted server and listed `bitpont_searchTools`, `bitpont_getTool` and `bitpont_callTool`. It did not run a model session or execute the chart request.
+## Disconnect
 
 To disconnect, remove only the Bitpont entry you added, restart JupyterLab and start a fresh chat.

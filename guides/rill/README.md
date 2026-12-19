@@ -21,8 +21,6 @@ If your project already has Analyst chat enabled, try this prompt.
 
 The tested schema required `market` and accepted `5m`, `15m`, `1h`, `4h` and `1d`. Check the current response before building a query. Keep customer records and wallet details out of tool inputs. [Bitpont MCP guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/)
 
-## Verify locally
-
-With Python 3 and PyYAML, run `python3 test_connector.py` from this folder. This checks the configuration offline. Rill project validation itself can contact the configured server.
+## Verification limits
 
 Tested with [Rill v0.93.7](https://github.com/rilldata/rill/releases/tag/v0.93.7). An identified mock analyst connected to the hosted endpoint and saw the two permitted tools. A separate MCP SDK check retrieved the chart schema. These checks used the Rill Developer API and a separate schema request. They did not exercise the UI, Rill Cloud, model chat or a chart data call.

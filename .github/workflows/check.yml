@@ -1,4 +1,4 @@
-name: Check and release
+name: Check hosted MCP documentation
 on:
   pull_request:
   push:
@@ -10,44 +10,131 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --test
-      - run: npm pack --ignore-scripts
-      - run: node examples/inspect.mjs
-
-  release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_owner == 'bitpont'
-    needs: test
-    runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - name: Publish when the version changes
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify connection settings and documentation offline
+        shell: bash
         run: |
-          set -euo pipefail
-          if git rev-parse --verify --quiet HEAD^ >/dev/null && git diff --quiet HEAD^ HEAD -- VERSION; then
-            echo "Version unchanged"
-            exit 0
-          fi
-          version="$(cat VERSION)"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          grep -Fq "## $version " CHANGELOG.md
-          awk '/^## / {if (++n == 2) exit} n == 1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          grep -Fq "## $version " "$RUNNER_TEMP/notes.md"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file "$RUNNER_TEMP/notes.md"
+          python3 -I -S -B - <<'PY'
+          import base64
+          import hashlib
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          from urllib.parse import parse_qs, unquote, urlsplit
+
+          endpoint = "https://www.bitpont.com/api/v1/mcp"
+          help_url = "https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/"
+          files = {Path(p) for p in subprocess.check_output(
+              ["git", "ls-files", "-z"], text=True).split("\0") if p}
+
+          assert not any(file.is_symlink() for file in files)
+
+          def unique(items):
+              result = dict(items)
+              assert len(result) == len(items), "Duplicate JSON key"
+              return result
+
+          def parse(text):
+              return json.loads(text, object_pairs_hook=unique)
+
+          def config(path):
+              assert Path(path) in files, path
+              return parse(Path(path).read_text())
+
+          def server(**settings):
+              return {"mcpServers": {"bitpont": settings}}
+
+          expected = {
+              "examples/client.json": server(url=endpoint),
+              "examples/bitpont-deepchat.json": server(type="http", url=endpoint, authorization={"mode": "none"}),
+              "guides/jupyter-ai/bitpont.json": {"mcp_servers": [{"type": "http", "name": "bitpont", "url": endpoint}]},
+              "guides/mcporter/bitpont.json": {**server(baseUrl=endpoint), "imports": []},
+              "guides/strands/bitpont-strands.json": server(
+                  transport="streamable-http", url=endpoint,
+                  tool_filters={"allowed": [r"^bitpont_searchTools\Z", r"^bitpont_getTool\Z"]}),
+          }
+          for path, shape in expected.items():
+              assert config(path) == shape, path
+          webui = "guides/open-webui/bitpont-open-webui.json"
+          entry, = config(webui)
+          assert entry["forward_cookies"] is False
+          assert entry["config"]["enable"] is False and entry.pop("config") == {"enable": False, "access_grants": []}
+          info = entry.pop("info")
+          description = info.pop("description")
+          assert "bitpont_searchTools,bitpont_getTool" in description and description.endswith(help_url)
+          assert info == {"id": "bitpont", "name": "Bitpont"}
+          assert entry == {"type": "mcp", "url": endpoint, "auth_type": "none",
+                           "key": "", "forward_cookies": False, "headers": {}}
+
+          # Pin the reviewed Rill YAML, including the user check and allowlist, without a YAML dependency.
+          rill = Path("guides/rill/connectors/bitpont.yaml")
+          assert "url: " + endpoint in rill.read_text().splitlines()
+          assert hashlib.sha256(rill.read_bytes()).hexdigest() == "b59ddb9ad327098db84a6f73b609fcc75b36d0286e5475674ea0ade48bc3ca14"
+
+          allowed = set(expected) | {webui, str(rill), ".github/workflows/check.yml",
+              ".github/dependabot.yml", ".gitattributes", ".gitignore", "LICENSE"}
+          for file in files:
+              assert file.suffix == ".md" or str(file) in allowed, file
+
+          root = Path.cwd()
+          docs = {file: file.read_text() for file in files if file.suffix == ".md"}
+          links = []
+          targets = set()
+          for file, body in docs.items():
+              assert body.count("<details>") == body.count("</details>"), file
+              assert not re.search(r"localhost|127\.0\.0\.1|bitpont-agent-mcp|BITPONT_API_BASE|\.mjs\b|\.py\x60", body), file
+              for line in body.splitlines():
+                  if line.startswith(("codex mcp add ", "claude mcp add ")):
+                      assert line.split()[-1] == endpoint and line.count("https://") == 1, file
+              for block in re.findall(r"^```json\n(.*?)\n```", body, re.M | re.S):
+                  data = parse(block)
+                  if "mcpServers" in data:
+                      assert data == server(url=endpoint) or data == server(type="http", url=endpoint,
+                          tools=["bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"]), file
+              for href in re.findall(r"\]\(([^)]+)\)", body):
+                  url = urlsplit(href)
+                  if url.scheme:
+                      assert url.scheme == "https" and url.netloc and "@" not in url.netloc, file
+                      links.append(href)
+                      continue
+                  target = ((file.parent / unquote(url.path)).resolve().relative_to(root) if url.path else file)
+                  assert not url.netloc and target in files, (file, href)
+                  targets.add(target)
+                  if url.fragment:
+                      headings = re.findall(r"^#+ (.+)$", docs[target], re.M)
+                      assert url.fragment in {text.lower().replace(" ", "-") for text in headings}, href
+          assert help_url in links and endpoint in docs[Path("README.md")]
+          assert {file for file in files if file.parts[0] == "guides" and file.suffix == ".md"} <= targets
+          assert {file for file in files if file.suffix in {".json", ".yaml"}} <= targets
+
+          def params(base, *keys):
+              value, = [link for link in links if link.partition("?")[0] == base]
+              url = urlsplit(value)
+              query = parse_qs(url.query, strict_parsing=True, keep_blank_values=True)
+              assert not url.fragment and set(query) == set(keys)
+              assert all(len(values) == 1 for values in query.values())
+              return {k: values[0] for k, values in query.items()}
+
+          def decoded(text):
+              return parse(base64.b64decode(text, validate=True).decode())
+
+          inner = params("https://vscode.dev/redirect", "url")["url"]
+          prefix = "vscode:mcp/install?"
+          assert inner.startswith(prefix)
+          assert parse(unquote(inner[len(prefix):])) == {"type":"http", "name":"bitpont", "url":endpoint}
+          cursor = params("https://cursor.com/install-mcp", "config", "name")
+          assert cursor["name"] == "bitpont" and decoded(cursor["config"]) == {"url": endpoint}
+          replit = params("https://replit.com/integrations", "mcp")
+          assert decoded(replit["mcp"]) == {"displayName": "bitpont", "baseUrl": endpoint}
+          goose = params("https://goose-docs.ai/extension/", "url", "type", "id", "name", "description")
+          assert goose["name"] == goose["id"] == "bitpont"
+          assert goose["url"] == endpoint and goose["type"] == "streamable_http"
+          kiro = params("https://kiro.dev/launch/mcp/add", "name", "config")
+          assert kiro["name"] == "bitpont" and parse(kiro["config"]) == {"url": endpoint, "autoApprove": []}
+          print(f"Verified {len(docs)} Markdown files, 7 connection files and 5 installer links offline.")
+          PY

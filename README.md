@@ -1,6 +1,6 @@
-# Bitpont MCP server
+# Bitpont hosted MCP
 
-[Connect to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to find a token, compare swap estimates or check a bridge route in your AI client. The hosted connection works without cloning this repository or installing Node.js.
+[Connect to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to check token identities, inspect supported networks and find market pages in your AI client. This repository provides connection settings and usage guides. You can connect without installing a server or cloning this repository.
 
 [Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Compare bridge routes](https://www.bitpont.com/bridge/)
 
@@ -12,7 +12,19 @@ Select **Streamable HTTP**, name the connection `bitpont` and enter this server 
 https://www.bitpont.com/api/v1/mcp
 ```
 
-For public discovery, choose **None** if asked for authentication. Leave the authorization header empty. Keep tool approvals on. Check permissions before dispatch because some tools can submit transactions. Never enter private keys or seed phrases.
+Reuse an existing connection to this URL. For public discovery, choose **None** for authentication and leave headers empty. Bitpont receives the requests you allow. Your client or model provider may process tool results and charge for usage. Leave credentials, account data and wallet details out of prompts and settings.
+
+**Moving from an older setup?** If your client starts a Bitpont process, review and disable that entry before switching to Streamable HTTP. Do not copy environment variables, keys, wallet modules or approval rules into the new connection. This setup does not migrate saved workspaces or signing permissions. If your client cannot use a remote server, [try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try).
+
+### Choose the permissions you need
+
+| Tool | Purpose | Suggested access |
+| --- | --- | --- |
+| `bitpont_searchTools` | Find a capability by task | Review search terms |
+| `bitpont_getTool` | Check required inputs and permissions | Inspect the schema before a lookup |
+| `bitpont_callTool` | Invoke a capability, including operations that can change state | Disable for discovery. Review the exact operation and arguments on every use. |
+
+Tool filters apply in the client. A connection to the hosted service can expose additional operations. Always review required permissions, [fees](https://www.bitpont.com/fees/), slippage and network risks before authorizing any transaction. No example below requires a wallet approval, signature or transaction.
 
 [Review in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522bitpont%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fwww.bitpont.com%252Fapi%252Fv1%252Fmcp%2522%257D) · [Add to Cursor](https://cursor.com/install-mcp?config=eyJ1cmwiOiJodHRwczovL3d3dy5iaXRwb250LmNvbS9hcGkvdjEvbWNwIn0%3D&name=bitpont) · [Add to Replit](https://replit.com/integrations?mcp=eyJkaXNwbGF5TmFtZSI6ImJpdHBvbnQiLCJiYXNlVXJsIjoiaHR0cHM6Ly93d3cuYml0cG9udC5jb20vYXBpL3YxL21jcCJ9)
 
@@ -33,7 +45,7 @@ Check the network and token addresses in `data.items`. The `path` field should o
 <details>
 <summary>Check the exact arguments for the Base lookup</summary>
 
-Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, check that its arguments match the following object.
+Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, approve only the following arguments after verifying that the capability is public, read-only and non-destructive.
 
 ```json
 {
@@ -51,7 +63,7 @@ Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bit
 
 ## Client setup
 
-Use an existing connection if it already points to the server URL above. If an installer asks for OAuth for this public lookup, use the manual Streamable HTTP setup.
+If an installer asks for OAuth for this public lookup, use the manual Streamable HTTP setup.
 
 <details>
 <summary>VS Code · use GitHub Copilot</summary>
@@ -86,7 +98,7 @@ codex mcp add bitpont --url https://www.bitpont.com/api/v1/mcp
 codex mcp get bitpont
 ```
 
-Check for `transport: streamable_http` and the URL above. This checks the saved settings. Try the lookup below to confirm that tools respond. To remove this entry, run `codex mcp remove bitpont`.
+Check for `transport: streamable_http` and the URL above. This checks the saved settings. Try the [pair lookup](#try-a-read-only-request) to confirm that tools respond. To remove this entry, run `codex mcp remove bitpont`.
 
 </details>
 
@@ -117,6 +129,8 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 }
 ```
 
+A [standalone JSON example](examples/client.json) is also available for clients that accept this format.
+
 </details>
 
 <details>
@@ -129,7 +143,7 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 <details>
 <summary>Strands Agents · check an existing MCP configuration and limit discovery</summary>
 
-[Check your Strands project for an existing connection](guides/strands/README.md), then list only Bitpont’s search and schema tools. The Python example needs no model, AWS account, wallet or API key. The filter applies to the Strands client.
+[Review the Strands configuration](guides/strands/README.md) to restrict a Strands client to search and schema inspection before attaching a model. Check the visible tools in your application.
 
 </details>
 
@@ -206,68 +220,24 @@ Look for `quotes:read` and six inputs, `sourceChain`, `from`, `destinationChain`
 
 [Browser tool search](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/#field-example) · [API quickstart](https://www.bitpont.com/developers/quickstart/) · [Access and limits](https://www.bitpont.com/developers/free-access/) · [Integration enquiries](https://www.bitpont.com/business/#partner-start)
 
-[Privacy policy](https://www.bitpont.com/privacy/) · [Support](https://www.bitpont.com/contact/) · [Tool schemas on Glama](https://glama.ai/mcp/servers/bitpont/mcp-server)
+
+[Privacy policy](https://www.bitpont.com/privacy/) · [Support](https://www.bitpont.com/contact/)
 
 ## More examples
 
-<details>
-<summary>Market data, token lookups and bridge examples with hosted Bitpont MCP</summary>
+When using an existing SDK client, set the remote Streamable HTTP URL to `https://www.bitpont.com/api/v1/mcp`. Inspect the named capability with `bitpont_getTool`. Continue only if it is public, read-only and non-destructive. Review each `bitpont_callTool` request separately. Check observation times and reject incomplete or stale results.
 
 ### Compare Aave USDC reserves with the Vercel AI SDK
 
-Use the [server-side example](guides/ai-sdk/aave-usdc.mjs) to display available reserve liquidity and the active, paused and frozen flags for [Base](https://www.bitpont.com/earn/base/aave/usdc/) and [Ethereum](https://www.bitpont.com/earn/ethereum/aave/usdc/). It reads the hosted MCP server without a model, wallet, API key or OAuth sign-in.
-
-[Download aave-usdc.mjs](https://raw.githubusercontent.com/bitpont/mcp-server/main/guides/ai-sdk/aave-usdc.mjs) into a new directory. With Node.js 24, run the following there.
-
-```sh
-npm install --prefix . --ignore-scripts --save-exact @ai-sdk/mcp@2.0.119
-node aave-usdc.mjs --live
-```
-
-Already have an [AI SDK MCP client](https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools) connected to Bitpont? Import `inspectReserves` from the example and call `await inspectReserves(client)` to reuse it. Keep the dispatcher private to the function. It checks the public read permissions and only requests `aave.reserve` for the two fixed networks.
-
-Each row includes its own observation time. The example verifies the [USDC contract](https://developers.circle.com/stablecoins/usdc-contract-addresses) and converts six-decimal amounts using strings. Compare the output with the [Ethereum API response](https://www.bitpont.com/api/v1/read/aave.reserve?network=ethereum). Reserve liquidity changes over time and cannot establish how much a wallet can withdraw. On HTTP 429, stop and follow [Bitpont’s request limits](https://www.bitpont.com/developers/free-access/).
+In an [AI SDK MCP client](https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools), use `bitpont_read_aave_reserve` with `network` set to `base` or `ethereum`. Compare the USDC contract and the active, paused and frozen flags with [Base](https://www.bitpont.com/earn/base/aave/usdc/) and [Ethereum](https://www.bitpont.com/earn/ethereum/aave/usdc/). A snapshot cannot guarantee withdrawal liquidity.
 
 ### Compare the best ask and visible ETH depth with LangChain
 
-The [Python example](guides/langchain/eth_book.py) checks whether the displayed asks cover a chosen ETH amount in one [Hyperliquid ETH perpetual book](https://www.bitpont.com/perps/hyperliquid/eth/). It compares the best ask with the volume-weighted price across the asks needed to cover your chosen size. The amount stays on your computer. The example uses Bitpont’s hosted MCP server without a model, API key, OAuth or wallet.
-
-[Save eth_book.py](https://raw.githubusercontent.com/bitpont/mcp-server/main/guides/langchain/eth_book.py) in a new directory and review it. With [uv](https://docs.astral.sh/uv/guides/scripts/), one command installs the declared dependencies in an isolated environment and checks the book. Omit `--size` to use the 500 ETH example.
-
-```sh
-uv run --python 3.12 eth_book.py --live --size 25
-```
-
-<details>
-<summary>Use Python 3.12 and pip instead</summary>
-
-On Windows, use `.venv\Scripts\python.exe` for the last two commands.
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install langchain-mcp-adapters==0.3.2 mcp==1.30.0 "httpx[socks]==0.29.0"
-.venv/bin/python eth_book.py --live --size 25
-```
-
-</details>
-
-Already have a [LangChain session](https://reference.langchain.com/python/langchain-mcp-adapters/client/MultiServerMCPClient/session) connected to Bitpont? Reuse it with `await inspect_book(session, "25")`. The helper checks the tool’s public read permissions and only requests `hyperliquid.book` for the [native ETH market](https://www.bitpont.com/api/v1/read/hyperliquid.directory?q=ETH&kind=perp) (`perp:1`). Keep the dispatcher private to the helper.
-
-The script checks up to 20 levels per side. It rejects a venue timestamp more than 30 seconds behind Bitpont’s observation. If visible asks fall short, `weightedAskUSD` is `null`. The [public API](https://www.bitpont.com/api/v1/read/hyperliquid.book?kind=perp&market=perp%3A1) returns a new snapshot each time. This calculation excludes fees and cannot guarantee a fill. On HTTP 429, stop and follow [Bitpont’s request limits](https://www.bitpont.com/developers/free-access/).
+In a [LangChain session](https://reference.langchain.com/python/langchain-mcp-adapters/client/MultiServerMCPClient/session), inspect `bitpont_read_hyperliquid_book`. Confirm the market ID for [ETH perpetuals](https://www.bitpont.com/perps/hyperliquid/eth/) before using `kind` set to `perp` and `market` set to `perp:1`. The top ask can cover less than the requested size. Displayed depth excludes fees and cannot guarantee a fill.
 
 ### Check mSOL backing with Pydantic AI
 
-Use [Bitpont’s Marinade page](https://www.bitpont.com/earn/solana/marinade/) alongside a local portfolio display. The [Python example](guides/pydantic-ai/msol_backing.py) reads one public snapshot over MCP and calculates how much SOL backs a sample amount of mSOL. The amount stays local. No model, API key, wallet or OAuth is needed.
-
-[Save msol_backing.py](https://raw.githubusercontent.com/bitpont/mcp-server/main/guides/pydantic-ai/msol_backing.py) in a new directory and review it. Run it with [uv](https://docs.astral.sh/uv/guides/scripts/), which installs the declared dependencies in an isolated environment. The default amount is 1 mSOL.
-
-```sh
-uv run --python 3.12 msol_backing.py --live --msol 2.5
-```
-
-Already connected through [Pydantic AI’s MCPToolset](https://pydantic.dev/docs/ai/mcp/client/)? Reuse the trusted Bitpont connection with `await inspect_backing(toolset, "2.5")`. Keep the dispatcher private to the helper. It checks read permissions, the [program address](https://docs.marinade.finance/developers/contract-addresses/) and the [mSOL mint](https://docs.marinade.finance/marinade-protocol/protocol-overview/marinade-liquid/msol-token/). It rejects a paused program and observations over two minutes old.
-
-Compare `grossBackingSOL` with the [public API](https://www.bitpont.com/api/v1/read/marinade.state). Multiply the amount by `backing`, divide by `supply` and round down to the nearest lamport. The result excludes fees. Swap prices and withdrawal proceeds can differ. On HTTP 429, stop and follow [Bitpont’s request limits](https://www.bitpont.com/developers/free-access/).
+In [Pydantic AI](https://pydantic.dev/docs/ai/mcp/client/), inspect `bitpont_read_marinade_state` and check that it accepts an empty argument object. Compare the returned backing and supply with [Marinade on Bitpont](https://www.bitpont.com/earn/solana/marinade/). Backing per token can differ from withdrawal proceeds and the swap price.
 
 ### Look up native ETH on Arbitrum and HYPE on HyperEVM
 
@@ -286,141 +256,4 @@ In the same MCP request, use `network: "eclipse"`, `from: "ETH"` and `to: "HypUS
 
 ### Compare USDC contracts through the hosted server
 
-The bridge token example checks the public tool’s permissions before looking up USDC over MCP. Use `--live --api` for one public HTTP GET instead. Both paths use the same matching rules. It needs Node.js 24 and no wallet, API key or dependencies. Run one command at a time from this checkout.
-
-```sh
-node examples/bridge-usdc.mjs                            # Synthetic example, offline
-node examples/bridge-usdc.mjs --list                     # Network IDs and direct links, offline
-node examples/bridge-usdc.mjs --live                     # Arbitrum
-node examples/bridge-usdc.mjs --live --chain evm:5042    # Arc
-node examples/bridge-usdc.mjs --live --chain evm:9745    # Plasma
-node examples/bridge-usdc.mjs --live --api --chain evm:97477  # Doma via HTTP
-```
-
-**Check the contract before choosing a token.** The `matches` list includes every exact ticker match. On [Arc](https://www.bitpont.com/bridge/networks/evm-5042/), for example, different assets can use the USDC ticker. The [native gas balance uses 18 decimals and the ERC-20 interface uses six](https://docs.arc.io/arc/references/contract-addresses). To inspect the raw records, open the [Bitpont API lookup](https://www.bitpont.com/api/v1/read/bridge.tokens?chainId=evm%3A5042&q=USDC).
-
-Live MCP and HTTP results include `circleReference` for Arbitrum, Arc, Codex, HyperEVM, Plasma, World Chain and X Layer. The example uses a local copy of [Circle’s mainnet USDC addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses) checked on 19 December 2026. Recheck the issuer source before production use.
-
-| Result | Meaning |
-| --- | --- |
-| `matched` | On the requested chain, the listed address was returned as USDC with six decimals and `isNative: false` for the ERC-20 interface. |
-| `metadata-mismatch` | At least one row at that address has inconsistent metadata. Stop and investigate. |
-| `not-returned` | The response omitted that address. Never substitute another ticker match. |
-| `circleReference: null` | The example is offline or has no reference for this network. |
-
-The comparison does not query Circle at runtime or verify current liquidity. A partial response may omit tokens. Unknown freshness means the observation time is unconfirmed.
-
-Try the [Doma API lookup](https://www.bitpont.com/api/v1/read/bridge.tokens?chainId=evm%3A97477&q=USDC). If only `USDC.e` appears, the example lists it under `otherSymbols` and leaves `matches` empty. An empty list means no exact match was returned in this response. Never substitute a similar symbol automatically.
-
-Use `--list` to choose one of 19 bridge networks. Each entry includes an `apiUrl` for the public lookup and a `networkUrl` for manual review. Network names follow Bitpont’s catalog. Check the chain ID and contract against the asset issuer before using either.
-
-Open [Arbitrum](https://www.bitpont.com/bridge/networks/arbitrum/), [Arc](https://www.bitpont.com/bridge/networks/evm-5042/) or [Plasma](https://www.bitpont.com/bridge/networks/evm-9745/) on Bitpont to check a route. The lookup does not request a quote or start a transfer.
-
-### Find the Bitpont page for a USDC bridge
-
-A wallet can show a direct link after checking the route's direction and both USDC contracts. For example, [open Arbitrum to World Chain](https://www.bitpont.com/bridge/arbitrum/usdc/evm-480/usdc/) or find the same page programmatically with either command.
-
-```sh
-node examples/bridge-usdc.mjs --live --route evm:42161 evm:480
-node examples/bridge-usdc.mjs --live --api --route evm:42161 evm:480
-```
-
-The first command connects to the [hosted Bitpont MCP server](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) at `https://www.bitpont.com/api/v1/mcp`. It checks that `bitpont_bridgeRouteSearch` is public and read-only before calling it. The second sends one HTTP POST to `https://www.bitpont.com/api/v1/agent/research/bridge-routes`. Both accept two different networks from the seven with Circle references above.
-
-Use `routeUrl` only when `status` is `listed`. The example requires one complete result with the expected chains, contracts, symbols, decimals and Bitpont path. No match returns `not-returned` and a null URL. Inconsistent or ambiguous responses stop the lookup. The catalog can have unknown freshness. Open the page to request a current estimate. Neither command requests a quote, connects a wallet or starts a transfer.
-
-For other destinations from Arbitrum, replace the last argument with `evm:5042` for [Arc](https://www.bitpont.com/bridge/arbitrum/usdc/evm-5042/usdc/), `evm:81224` for [Codex](https://www.bitpont.com/bridge/arbitrum/usdc/evm-81224/usdc/), `evm:999` for [HyperEVM](https://www.bitpont.com/bridge/arbitrum/usdc/evm-999/usdc/) or `evm:196` for [X Layer](https://www.bitpont.com/bridge/arbitrum/usdc/evm-196/usdc/).
-
-</details>
-
-## Local compatibility
-
-For clients that only support stdio, the local adapter can inspect bundled tool descriptions offline. Live requests still use the Bitpont API by default. The `--live` option refreshes the catalogue. It does not control whether an individual tool can make a network request.
-
-<details>
-<summary>Local setup, schema checks and catalogue options</summary>
-
-## Inspect a tool locally
-
-With Node.js 24 or newer, run these commands from a checkout.
-
-```sh
-node examples/inspect.mjs
-node --test
-```
-
-Look for `bitpont_bridgeQuote`, its `quotes:read` scope and the required source and destination chains. The [example](examples/inspect.mjs) starts the server, initializes an MCP session, searches and retrieves the exact schema. It stops before requesting a quote.
-
-## Compare quote inputs by network
-
-Run the [offline input comparison](examples/quote-inputs.mjs) from a checkout. It sends only initialization and schema requests to the bundled server. It takes no wallet, token address or amount.
-
-```sh
-node examples/quote-inputs.mjs adapter arbitrum tron
-node examples/quote-inputs.mjs arc eclipse hyperevm plasma
-node examples/quote-inputs.mjs --swaps
-node examples/quote-inputs.mjs tokens routes bridge
-```
-
-For a token with six decimals, the same quantity has two representations. Read the selected tool's `amount` description before converting.
-
-| Tool | Amount for 1.25 tokens | Public address input |
-| --- | --- | --- |
-| `bitpont_swapNetworkQuote` (adapter) | `"1.25"` | Include `wallet` on EVM and Aptos even though the shared schema lists it as optional. |
-| `bitpont_quoteArbitrumSwap` | `"1250000"` | Requires `wallet`. |
-| `bitpont_tronQuote` | `"1250000"` | No wallet field. Preserve address case. |
-| `bitpont_aptosQuote` | `"1250000"` | Requires `owner`. |
-
-Use `--swaps` to see all 26 network-specific quote schemas in this snapshot. Each uses integer base units. Look up the exact token and its decimals on the selected network before converting. Changing the tool can change the input names as well as the units.
-
-For a bridge, `tokens` looks up the schema for discovery by chain ID, such as `evm:988` for Stable. The `routes` schema uses source and destination network filters. The `bridge` schema describes a direct deBridge quote. A catalogue entry alone cannot confirm a live route, provider or fee. See the [network identifiers](https://github.com/bitpont/integrations/blob/main/docs/network-reference.md#network-identifiers).
-
-## Check the tool list before connecting a client
-
-If a client limits how many tools it can load or rejects a schema, compare the catalogue sizes with the [offline report](examples/catalogue-report.mjs).
-
-```sh
-node examples/catalogue-report.mjs
-node examples/catalogue-report.mjs --product bridge
-node examples/catalogue-report.mjs --full
-```
-
-Start with the three default tools when the client has a small context window. Search by task and inspect a single tool with `bitpont_getTool` before using it. For example, `bitpont_executionNext` requires exactly one of `requestId` or `executionId`. The detailed contract preserves this rule even when the initial tool list omits the top-level `oneOf`.
-
-The report only initializes the bundled server and requests `tools/list`. It counts UTF-8 bytes in the serialized tool array and checks for duplicate names, non-object inputs and top-level `oneOf`, `anyOf` or `allOf`. It exits with 1 for findings or 2 for an incomplete check. Token counts and client acceptance depend on the client. The hosted server can differ from this snapshot.
-
-## Configure a local client
-
-Use the [sample configuration](examples/client.json) in clients that support `mcpServers`. Replace the path with the absolute path to the downloaded file. On Windows, forward slashes work in JSON paths such as `C:/tools/bitpont-agent-mcp.mjs`.
-
-```json
-{
-  "mcpServers": {
-    "bitpont": {
-      "command": "node",
-      "args": ["/absolute/path/to/bitpont-agent-mcp.mjs"]
-    }
-  }
-}
-```
-
-Try this prompt in the connected client.
-
-> Find the exact bridgeQuote tool and list its required inputs and scope. Stop after inspecting its schema.
-
-The default catalogue exposes search, schema lookup and dispatch. **Local stdio does not make live tool calls offline.** Dispatch can contact Bitpont and perform operations. Review tool permissions and keep user approval enabled in your client. Start without keys, workspace secrets or wallet modules. A public tool can still send submitted inputs to the API.
-
-## Choose a catalogue
-
-| Command | Behavior |
-| --- | --- |
-| `node bitpont-agent-mcp.mjs` | Start compact discovery with the bundled catalogue. |
-| `node bitpont-agent-mcp.mjs --product bridge` | Limit the listed catalogue to bridge tools. |
-| `node bitpont-agent-mcp.mjs --live` | Load catalogue metadata from Bitpont over the network. |
-| `node bitpont-agent-mcp.mjs --help` | Print all supported flags and product IDs. |
-
-Use the [connection guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) for hosted MCP, workspace identity and wallet setup. The bundled snapshot is the unmodified [Bitpont download](https://www.bitpont.com/assets/sdk/bitpont-agent-mcp.mjs). A discovered schema describes capabilities at that revision. Live availability can change.
-
-</details>
-
-[License](LICENSE) · [Contributing](CONTRIBUTING.md)
+Inspect `bitpont_read_bridge_tokens` and use the [DeepChat example](#client-setup) to look up USDC on [Arbitrum](https://www.bitpont.com/bridge/networks/arbitrum/). A symbol can match more than one contract. Verify the network, token address and decimals before comparing any routes. Always review the current route and costs on [Bitpont Bridge](https://www.bitpont.com/bridge/).
