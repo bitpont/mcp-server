@@ -86,6 +86,33 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 
 </details>
 
+<details>
+<summary>DeepChat · import a public HTTP connection</summary>
+
+In **Settings → MCP Servers**, check for an existing Bitpont connection. If there is none, add a server and paste the contents of [bitpont-deepchat.json](examples/bitpont-deepchat.json) into the JSON configuration field. Parse the JSON and check that the server uses HTTP, the URL is `https://www.bitpont.com/api/v1/mcp` and authentication is set to **None**. Save it, then enable it when needed. No local command, custom header or wallet is needed.
+
+Try asking for the USDC contract on [Arbitrum](https://www.bitpont.com/bridge/networks/arbitrum/). Inspect `bitpont_read_bridge_tokens` with `bitpont_getTool` first. Only if the operation is public and read-only, approve a single `bitpont_callTool` request with this payload.
+
+```json
+{
+  "name": "bitpont_read_bridge_tokens",
+  "arguments": { "chainId": "evm:42161", "q": "USDC" }
+}
+```
+
+Check the chain, contract, symbol and decimals together. Report partial coverage and unknown freshness if returned. A token match cannot establish whether a bridge will quote the pair.
+
+</details>
+
+<details>
+<summary>AgenticOS · use a custom connection</summary>
+
+In the MCP connection picker, reuse an existing Bitpont server or choose **Custom server**. Use the name `bitpont`, paste `https://www.bitpont.com/api/v1/mcp`, leave credentials empty and choose **Test**. For discovery only, allow `bitpont_searchTools` and `bitpont_getTool`. The separate dispatcher `bitpont_callTool` can invoke other operations. Keep it off an unattended allowlist.
+
+Ask which inputs `bitpont_read_gmx_markets` accepts and whether it is public. This inspects the tool only. For the actual data, compare the [public Arbitrum snapshot](https://www.bitpont.com/api/v1/read/gmx.markets) with the update times shown on [Bitpont](https://www.bitpont.com/perps/arbitrum/).
+
+</details>
+
 [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=bitpont&config=%7B%22url%22%3A%22https%3A%2F%2Fwww.bitpont.com%2Fapi%2Fv1%2Fmcp%22%2C%22autoApprove%22%3A%5B%5D%7D)
 
 The Kiro link sets up the same endpoint with no tools set to auto-approve.
