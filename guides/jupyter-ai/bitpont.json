@@ -1,0 +1,9 @@
+{
+  "mcp_servers": [
+    {
+      "type": "http",
+      "name": "bitpont",
+      "url": "https://www.bitpont.com/api/v1/mcp"
+    }
+  ]
+}

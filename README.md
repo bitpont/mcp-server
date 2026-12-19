@@ -116,6 +116,13 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 </details>
 
 <details>
+<summary>Jupyter AI · check a GMX candle before using it in a notebook</summary>
+
+[Set up Jupyter AI in a trusted workspace](guides/jupyter-ai/README.md) to check a BTC hourly close through Bitpont’s hosted MCP. Review the privacy notes first. Jupyternaut sends chat and persona IDs even during tool discovery.
+
+</details>
+
+<details>
 <summary>MCPorter · find a Base treasury page from the terminal</summary>
 
 [Use the MCPorter configuration and commands](guides/mcporter/README.md) to check Bitpont’s public search permissions, then find the [Safe dashboard for Base](https://www.bitpont.com/treasury/base/multisig-lending/). This lookup uses a separate configuration file and requires no model, wallet or API key.
