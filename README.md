@@ -46,6 +46,21 @@ Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bit
 
 Check the response state and look in `data.items` for the network, token addresses and `path`. Compare the result with [the same request in your browser](https://www.bitpont.com/help/ai-agents/#agent-try). The path [opens USDC to ETH on Bitpont](https://www.bitpont.com/swap/base/usdc/eth/). Enter an amount there for a current estimate. The directory lookup alone cannot establish the price or available liquidity.
 
+### Compare USDC contracts through the hosted server
+
+The [bridge token example](examples/bridge-usdc.mjs) checks the public tool’s permissions before looking up USDC. It needs Node.js 24 and no wallet, API key or dependencies. Run one command at a time from this checkout.
+
+```sh
+node examples/bridge-usdc.mjs                            # Synthetic example, offline
+node examples/bridge-usdc.mjs --live                     # Arbitrum
+node examples/bridge-usdc.mjs --live --chain evm:5042    # Arc
+node examples/bridge-usdc.mjs --live --chain evm:9745    # Plasma
+```
+
+Compare the address, decimals and native flag of each exact symbol match. For example, on Arc the native USDC balance uses 18 decimals and its ERC-20 interface uses six. A partial response may omit tokens. Unknown freshness means the observation time is unconfirmed.
+
+Open [Arbitrum](https://www.bitpont.com/bridge/networks/arbitrum/), [Arc](https://www.bitpont.com/bridge/networks/evm-5042/) or [Plasma](https://www.bitpont.com/bridge/networks/evm-9745/) on Bitpont to check a route. The lookup does not request a quote or start a transfer.
+
 ### Inspect a tool without calling it
 
 > Use `bitpont_searchTools` to search for `bridgeQuote`. Use `bitpont_getTool` to show the required inputs and permissions for `bitpont_bridgeQuote`. Stop after reading the schema.
