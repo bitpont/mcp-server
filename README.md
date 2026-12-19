@@ -100,6 +100,25 @@ Discovering a schema never proves settlement. Use a trusted client and approve e
 
 Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It verifies the default tool list and retrieves ten public schemas with `bitpont_getTool`. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
 
+## Review funding, costs, payments and recovery
+
+[Connect a prompt-capable client](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) via Streamable HTTP at `https://www.bitpont.com/api/v1/mcp` without query parameters. After initialization, `prompts/list` returns 33 prompts and `tools/list` returns three tools by default. The v1.36.0 local stdio download has 29 prompts. These four require the hosted connection.
+
+| Prompt | What to check |
+| --- | --- |
+| `bitpont_check_funding` | Match the network and native USDC contract or mint to the receiver’s instructions. |
+| `bitpont_compare_costs` | Compare minimum received, gas and disclosed fees across comparable quotes. |
+| `bitpont_payment_readiness` | Identify USDC or gas shortfalls after reserves and pending obligations. |
+| `bitpont_transaction_recovery` | Review an incomplete attempt against its latest status or receipt. A missing receipt never authorizes a retry. |
+
+For field guidance, call `prompts/get` with just the name. This request sends no wallet data.
+
+`{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"bitpont_check_funding"}}`
+
+Bitpont receives any data you include. With permission, send only the necessary fields as a JSON string in `arguments.input`. Keep credentials, wallet details and raw records private.
+
+These prompts rely on the evidence you supply. They cannot verify it, sign, submit or retry a transaction. Review each tool call separately and require the wallet owner’s approval for every transaction.
+
 ## Client setup
 
 If an installer asks for OAuth for this public lookup, use the manual Streamable HTTP setup.
