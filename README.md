@@ -98,7 +98,7 @@ Discovering a schema never proves settlement. Use a trusted client and approve e
 
 ### Check the live connection
 
-Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It verifies the default tool list and retrieves ten public schemas with `bitpont_getTool`. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
+Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It checks the default tool list, ten public schemas, the 33 hosted prompt names and the four finance prompts below. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
 
 ## Review funding, costs, payments and recovery
 
@@ -111,13 +111,13 @@ Maintainers can run **Actions → Check hosted MCP documentation → Run workflo
 | `bitpont_payment_readiness` | Identify USDC or gas shortfalls after reserves and pending obligations. |
 | `bitpont_transaction_recovery` | Review an incomplete attempt against its latest status or receipt. A missing receipt never authorizes a retry. |
 
-For field guidance, call `prompts/get` with just the name. This request sends no wallet data.
+Open [Before a payment](https://www.bitpont.com/help/ai-agents/#hosted-finance) on Bitpont.com or call `prompts/get` with just the name after initialization. This request sends no wallet data. Treat the response as guidance. Review any later tool call separately.
 
 `{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"bitpont_check_funding"}}`
 
 Bitpont receives any data you include. With permission, send only the necessary fields as a JSON string in `arguments.input`. Keep credentials, wallet details and raw records private.
 
-These prompts rely on the evidence you supply. They cannot verify it, sign, submit or retry a transaction. Review each tool call separately and require the wallet owner’s approval for every transaction.
+These prompts rely on the evidence you supply. They cannot verify it, sign, submit or retry a transaction. Only count a fee after checking the [original receipt](https://www.bitpont.com/help/ai-agents/verified-swap-receipts/). Require the wallet owner’s approval for every transaction.
 
 ## Client setup
 

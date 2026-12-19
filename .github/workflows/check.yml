@@ -168,7 +168,21 @@ jobs:
           assert goose["url"] == endpoint and goose["type"] == "streamable_http"
           kiro = params("https://kiro.dev/launch/mcp/add", "name", "config")
           assert kiro["name"] == "bitpont" and parse(kiro["config"]) == {"url": endpoint, "autoApprove": []}
-          print(f"Verified {len(docs)} Markdown files, 7 connection files and 5 installer links offline.")
+          finance = (
+              "bitpont_check_funding",
+              "bitpont_compare_costs",
+              "bitpont_payment_readiness",
+              "bitpont_transaction_recovery",
+          )
+          readme = docs[Path("README.md")]
+          assert all("| `" + name + "` |" in readme for name in finance)
+          assert "https://www.bitpont.com/help/ai-agents/#hosted-finance" in readme
+          prompt_examples = re.findall(r'^`(\{.*"method":"prompts/get".*\})`$', readme, re.M)
+          assert len(prompt_examples) == 1
+          assert parse(prompt_examples[0]) == {
+              "jsonrpc": "2.0", "id": 1, "method": "prompts/get", "params": {"name": finance[0]}
+          }
+          print(f"Verified {len(docs)} Markdown files, finance prompt guidance, 7 connection files and 5 installer links offline.")
           PY
 
   live-contracts:
@@ -178,7 +192,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Check public schemas on Bitpont without dispatching tools
+      - name: Check public schemas and finance guidance without dispatching actions
         shell: bash
         run: |
           python3 -I -S -B - <<'PY'
@@ -195,8 +209,20 @@ jobs:
               return obj
 
 
+          finance = (
+              "bitpont_check_funding",
+              "bitpont_compare_costs",
+              "bitpont_payment_readiness",
+              "bitpont_transaction_recovery",
+          )
+
           def rpc(method, params, number=None):
-              assert method in {"initialize", "notifications/initialized", "tools/list", "tools/call"}
+              assert method in {"initialize", "notifications/initialized", "tools/list", "tools/call",
+                                "prompts/list", "prompts/get"}
+              if method == "prompts/list":
+                  assert params == {}
+              if method == "prompts/get":
+                  assert set(params) == {"name"} and params["name"] in finance
               if method == "tools/call":
                   assert params["name"] == "bitpont_getTool"
                   assert set(params["arguments"]) == {"name"}
@@ -267,5 +293,21 @@ jobs:
               if name == "bitpont_spotPairSearch":
                   assert {"network", "from", "to", "limit"} <= set(schema["properties"]), name
               print("Verified", name)
-          print("Hosted default tool list and ten capability contracts passed.")
+          assert "prompts" in init["capabilities"]
+          catalog = rpc("prompts/list", {}, 20)
+          prompts = {item["name"]: item for item in catalog["prompts"]}
+          assert not catalog.get("nextCursor")
+          assert len(prompts) == len(catalog["prompts"]) == 33, "Review the hosted prompt count"
+          for number, name in enumerate(finance, start=21):
+              args = prompts[name]["arguments"]
+              assert len(args) == 1 and args[0]["name"] == "input" and args[0]["required"] is False, name
+              guidance = rpc("prompts/get", {"name": name}, number)
+              messages = guidance["messages"]
+              assert isinstance(messages, list) and messages, name
+              for message in messages:
+                  content = message["content"]
+                  assert content["type"] == "text", name
+                  assert isinstance(content["text"], str) and content["text"].strip(), name
+              print("Verified guidance for", name)
+          print("Verified three tools, ten contracts, 33 prompt names and four guidance responses.")
           PY
