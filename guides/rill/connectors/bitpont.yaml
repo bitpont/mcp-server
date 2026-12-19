@@ -1,0 +1,20 @@
+# Use with access checks enabled. In Rill Developer choose View As first.
+type: connector
+driver: mcp
+url: https://www.bitpont.com/api/v1/mcp
+display_name: Bitpont API discovery
+connect_timeout: 25s
+ai_instructions: >
+  Find and inspect public Bitpont tool schemas for questions about units,
+  inputs and permissions. Do not send customer records or wallet details.
+  A schema does not confirm a live quote or liquidity.
+# Anonymous Developer sessions bypass allowlists. Stop before loading tools.
+# This header sends the fixed word "discovery". It never sends the email.
+headers:
+  X-Rill-Mode: '{{ if ne .user.email "" }}discovery{{ else }}{{ fail "Select an identified Rill user first" }}{{ end }}'
+security:
+  access: true
+  agents: [analyst]
+  include:
+    - if: "true"
+      names: [bitpont_searchTools, bitpont_getTool]

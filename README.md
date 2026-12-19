@@ -116,6 +116,13 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 </details>
 
 <details>
+<summary>Rill · check supported chart intervals before building a dashboard</summary>
+
+[Configure the Rill Analyst connector](guides/rill/README.md) to inspect Hyperliquid chart inputs with Bitpont’s hosted MCP. Use an identified session. The example limits Rill to search and schema inspection.
+
+</details>
+
+<details>
 <summary>Jupyter AI · check a GMX candle before using it in a notebook</summary>
 
 [Set up Jupyter AI in a trusted workspace](guides/jupyter-ai/README.md) to check a BTC hourly close through Bitpont’s hosted MCP. Review the privacy notes first. Jupyternaut sends chat and persona IDs even during tool discovery.
