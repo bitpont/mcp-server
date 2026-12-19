@@ -127,6 +127,33 @@ Already have an [AI SDK MCP client](https://ai-sdk.dev/docs/ai-sdk-core/mcp-tool
 
 Each row includes its own observation time. The example verifies the [USDC contract](https://developers.circle.com/stablecoins/usdc-contract-addresses) and converts six-decimal amounts using strings. Compare the output with the [Ethereum API response](https://www.bitpont.com/api/v1/read/aave.reserve?network=ethereum). Reserve liquidity changes over time and cannot establish how much a wallet can withdraw. On HTTP 429, stop and follow [Bitpont’s request limits](https://www.bitpont.com/developers/free-access/).
 
+### Compare the best ask and visible ETH depth with LangChain
+
+The [Python example](guides/langchain/eth_book.py) checks whether the displayed asks cover a chosen ETH amount in one [Hyperliquid ETH perpetual book](https://www.bitpont.com/perps/hyperliquid/eth/). It compares the best ask with the volume-weighted price across the asks needed to cover your chosen size. The amount stays on your computer. The example uses Bitpont’s hosted MCP server without a model, API key, OAuth or wallet.
+
+[Save eth_book.py](https://raw.githubusercontent.com/bitpont/mcp-server/main/guides/langchain/eth_book.py) in a new directory and review it. With [uv](https://docs.astral.sh/uv/guides/scripts/), one command installs the declared dependencies in an isolated environment and checks the book. Omit `--size` to use the 500 ETH example.
+
+```sh
+uv run --python 3.12 eth_book.py --live --size 25
+```
+
+<details>
+<summary>Use Python 3.12 and pip instead</summary>
+
+On Windows, use `.venv\Scripts\python.exe` for the last two commands.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install langchain-mcp-adapters==0.3.2 mcp==1.30.0 "httpx[socks]==0.29.0"
+.venv/bin/python eth_book.py --live --size 25
+```
+
+</details>
+
+Already have a [LangChain session](https://reference.langchain.com/python/langchain-mcp-adapters/client/MultiServerMCPClient/session) connected to Bitpont? Reuse it with `await inspect_book(session, "25")`. The helper checks the tool’s public read permissions and only requests `hyperliquid.book` for the [native ETH market](https://www.bitpont.com/api/v1/read/hyperliquid.directory?q=ETH&kind=perp) (`perp:1`). Keep the dispatcher private to the helper.
+
+The script checks up to 20 levels per side. It rejects a venue timestamp more than 30 seconds behind Bitpont’s observation. If visible asks fall short, `weightedAskUSD` is `null`. The [public API](https://www.bitpont.com/api/v1/read/hyperliquid.book?kind=perp&market=perp%3A1) returns a new snapshot each time. This calculation excludes fees and cannot guarantee a fill. On HTTP 429, stop and follow [Bitpont’s request limits](https://www.bitpont.com/developers/free-access/).
+
 ### Look up native ETH on Arbitrum and HYPE on HyperEVM
 
 Keep `from` set to `USDC` and change two fields in the request above. Match both token addresses and the network before opening the returned path on Bitpont.com.
