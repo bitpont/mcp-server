@@ -10,6 +10,10 @@ Choose **Streamable HTTP** in your MCP client. Name the server `bitpont` and pas
 https://www.bitpont.com/api/v1/mcp
 ```
 
+**Authentication for public lookups** · Choose **None** if your client asks for an authentication method. Connecting, listing tools and running the [public pair lookup](#try-a-read-only-request) require no OAuth sign-in, API key or wallet. Omit the `Authorization` header. The [public access guide](https://www.bitpont.com/developers/free-access/) explains which reads are available and how limits work.
+
+If an installer asks for OAuth before connecting, check the exact HTTPS URL above and use your client’s manual Streamable HTTP setup. Reuse an existing connection if present. Keep approvals enabled and inspect each tool’s access requirements. Stop if your selected operation requests permissions you did not expect.
+
 Already connected? Skip to the [first read-only request](#try-a-read-only-request). Otherwise choose one setup method. If you already have a server named `bitpont`, check its URL before adding one.
 
 <details>
