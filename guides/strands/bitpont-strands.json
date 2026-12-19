@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "bitpont": {
+      "transport": "streamable-http",
+      "url": "https://www.bitpont.com/api/v1/mcp",
+      "tool_filters": {
+        "allowed": [
+          "^bitpont_searchTools\\Z",
+          "^bitpont_getTool\\Z"
+        ]
+      }
+    }
+  }
+}

@@ -120,6 +120,13 @@ For a Cursor project, edit `.cursor/mcp.json`. In other clients, use their MCP c
 </details>
 
 <details>
+<summary>Strands Agents · check an existing MCP configuration and limit discovery</summary>
+
+[Check your Strands project for an existing connection](guides/strands/README.md), then list only Bitpont’s search and schema tools. The Python example needs no model, AWS account, wallet or API key. The filter applies to the Strands client.
+
+</details>
+
+<details>
 <summary>Rill · check supported chart intervals before building a dashboard</summary>
 
 [Configure the Rill Analyst connector](guides/rill/README.md) to inspect Hyperliquid chart inputs with Bitpont’s hosted MCP. Use an identified session. The example limits Rill to search and schema inspection.
