@@ -4,7 +4,9 @@
 
 [Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Compare Earn markets](https://www.bitpont.com/earn/explore/) · [API reference](https://www.bitpont.com/developers/api-reference/) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/#bridgeTicket)
 
-[Cursor, OpenAI and GitHub Copilot setup](guides/api/README.md) · [GET API index and MCP tool names](guides/api/get.md) · [JavaScript SDK and TypeScript declarations](https://www.bitpont.com/developers/sdk/)
+[Download nine AI connection templates](https://raw.githubusercontent.com/bitpont/integrations/b518ebcc1a94f710f051a5c7ddef3742e95eb21d/examples/agent-connections/Bitpont-Agent-Connections.zip) · [Choose a client](guides/api/README.md) · [Browse 13 products](https://github.com/bitpont/integrations/tree/main/examples/agent-connections#product-guides)
+
+[Agent starter kit](https://www.bitpont.com/assets/sdk/bitpont-agent-kit.zip) · [GET API index and MCP tool names](guides/api/get.md) · [JavaScript SDK and TypeScript declarations](https://www.bitpont.com/developers/sdk/)
 
 ## Connect to the hosted server
 

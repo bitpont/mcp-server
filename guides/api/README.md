@@ -4,12 +4,23 @@
 
 Start with a question you can verify without a wallet. Which network identifier does a bridge token lookup accept? The [hosted MCP guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) and the [REST request builder](https://www.bitpont.com/developers/api-reference/?resource=bridge.tokens#api-explorer) show the same input from different clients.
 
+## Download connection settings
+
+[Get the nine settings files](https://raw.githubusercontent.com/bitpont/integrations/b518ebcc1a94f710f051a5c7ddef3742e95eb21d/examples/agent-connections/Bitpont-Agent-Connections.zip) or [review each template on GitHub](https://github.com/bitpont/integrations/tree/main/examples/agent-connections). The ZIP contains six client configurations, three model API fragments, the guide and the integration license. To verify the download, compare its SHA-256 with `e26ef095d56ffbe5466bf107daa53ac83ee8d3ed4b9ace141607d46fb4526cc8`.
+
+Merge only the settings for your client. Save the original configuration first. If you use Claude Code and GitHub Copilot in the same project, both may read the same `.mcp.json`. Check the tools visible in each client before using the connection. For discovery, disable `bitpont_callTool`. If you cannot limit calls or review their arguments, use the browser lookup below.
+
 ## Choose a client
 
 Use Streamable HTTP at `https://www.bitpont.com/api/v1/mcp`. Reuse an existing connection to that URL. For public discovery, leave credentials and headers empty. Bitpont receives the arguments you approve. A model provider can also process tool results and charge for model use.
 
 | Client | Connect once | Check the connection |
 | --- | --- | --- |
+| ChatGPT | Check [connector availability and setup](https://www.bitpont.com/ai/chatgpt/) for your workspace. | Use the discovery prompt below only if the connection is available. |
+| Anthropic Claude Code | Review the [HTTP settings](https://raw.githubusercontent.com/bitpont/integrations/b518ebcc1a94f710f051a5c7ddef3742e95eb21d/examples/agent-connections/claude-code.json) or use the [project-local CLI setup](../../README.md#client-setup). | Inspect the server in `/mcp`. The client file sets no tool filter. |
+| Claude Messages API | Add both arrays in the [request fragment](https://raw.githubusercontent.com/bitpont/integrations/b518ebcc1a94f710f051a5c7ddef3742e95eb21d/examples/agent-connections/claude-messages.json) to a supported request with the [MCP beta header](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector). | Keep the default disabled and allow only the two discovery tools. |
+| Grok Build | Merge [the server settings](https://raw.githubusercontent.com/bitpont/integrations/b518ebcc1a94f710f051a5c7ddef3742e95eb21d/examples/agent-connections/grok-build.toml) into `~/.grok/config.toml` for the terminal. | Use `grok mcp doctor bitpont`. Review tool permissions separately. |
+| Grok Responses API | Use the [Grok fragment](https://raw.githubusercontent.com/bitpont/integrations/b518ebcc1a94f710f051a5c7ddef3742e95eb21d/examples/agent-connections/grok-responses.json) with a nonempty tool list. | [Grok](https://docs.grok.com/developers/tools/remote-mcp) does not support OpenAI's `require_approval`. Review the request in your application first. |
 | Cursor | Merge the [server entry](../../examples/client.json) into the project's `.cursor/mcp.json` or your personal `~/.cursor/mcp.json`. | Run `cursor-agent mcp list-tools bitpont`. If a project requires approval, review its settings and the exact URL before enabling Bitpont. |
 | OpenAI Codex | Use the [Codex CLI instructions](../../README.md#client-setup) or install [Bitpont Networks](https://github.com/bitpont/agent-skills/blob/main/plugins/bitpont-networks/README.md#codex-cli) for token identity checks. | For a manual connection, `codex mcp get bitpont` checks saved settings. Run the discovery prompt below to test a live response. |
 | OpenAI Responses API | Copy the [Bitpont tool definition](https://www.bitpont.com/developers/ai-clients/#openai) into the request’s tools array. Keep `require_approval` set to `always`. | Inspect the returned list for the two discovery tools. Review the arguments before approving each call. Model access is separate. |
@@ -51,8 +62,16 @@ Each link below sends one public GET request to Bitpont. Values and availability
 | Compare maturities | [Active Ethereum Pendle markets](https://www.bitpont.com/api/v1/read/pendle.markets?network=ethereum&expired=0) | Match the underlying and market addresses, preserve distinct expiries and check `data.nextCursor`. |
 | Inspect derivatives | [Arbitrum GMX markets](https://www.bitpont.com/api/v1/read/gmx.markets) | Check `data.network`, market addresses and `observedAt` before using a snapshot. |
 
+## Find a product or download a schema
+
+[Browse the 13 product guides](https://github.com/bitpont/integrations/tree/main/examples/agent-connections#product-guides) or read the [product catalog](https://www.bitpont.com/assets/docs/bitpont-agent-products.json) for the action names, resource IDs, workspaces and product-specific connections. A product profile can change the tool list. Check its permissions separately before enabling it.
+
+- Use the [OpenAPI document](https://www.bitpont.com/assets/docs/bitpont-openapi.json) or [Postman collection](https://www.bitpont.com/assets/docs/bitpont-postman.json) to inspect GET and POST operations. Keep credentials out of exported collections.
+- Start with the [agent handbook](https://www.bitpont.com/assets/docs/bitpont-agent-handbook.md) or [agent starter kit](https://www.bitpont.com/assets/sdk/bitpont-agent-kit.zip) for worked examples. The hosted connection does not require either download.
+- For an agent that speaks A2A, inspect the [Bridge Directory agent card](https://www.bitpont.com/.well-known/agent-card.json) and [try the lookup example](https://www.bitpont.com/developers/quickstart/#bridge-agent) to find a saved pair URL.
+
 ## Build with the SDK or REST
 
 Download the JavaScript client with its matching TypeScript declarations from [SDK and agent downloads](https://www.bitpont.com/developers/sdk/). With a server-side `BitpontClient`, use `await client.read('gmx.markets', {})` for the GMX example. The empty object supplies the parameter argument expected by TypeScript. Check [request costs and shared limits](https://www.bitpont.com/developers/free-access/) before polling.
 
-The [OpenAPI document](https://www.bitpont.com/api/v1/openapi.json) describes both GET and POST operations. For function calling, choose just the relevant entries from [Bitpont’s OpenAI function definitions](https://www.bitpont.com/assets/docs/bitpont-openai-tools.json). These are declarations. Your application must validate arguments and execute the permitted requests itself. Check the [full agent schemas](https://www.bitpont.com/assets/docs/bitpont-agent-tools.json) for conditional rules that may be absent from an exported function.
+For function calling, choose just the relevant entries from [Bitpont’s OpenAI function definitions](https://www.bitpont.com/assets/docs/bitpont-openai-tools.json). These are declarations. Your application must validate arguments and execute the permitted requests itself. Check the [full agent schemas](https://www.bitpont.com/assets/docs/bitpont-agent-tools.json) for conditional rules that may be absent from an exported function.
