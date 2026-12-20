@@ -2,7 +2,7 @@
 
 [Connect to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to check token identities, inspect supported networks and find market pages in your AI client. This repository provides connection settings and usage guides. You can connect without installing a server or cloning this repository.
 
-[Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/#bridgeTicket)
+[Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Compare Earn markets](https://www.bitpont.com/earn/explore/) · [API reference](https://www.bitpont.com/developers/api-reference/) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/#bridgeTicket)
 
 ## Connect to the hosted server
 
@@ -61,12 +61,19 @@ Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bit
 
 </details>
 
+## Compare USDC on Bitpont Earn
+
+Open [Aave USDC on Base](https://www.bitpont.com/earn/base/aave/usdc/) and [Aave USDC on Ethereum](https://www.bitpont.com/earn/ethereum/aave/usdc/). To compare the markets from the same chat, try this prompt with the hosted connection.
+
+> Use Bitpont’s `bitpont_getTool` to inspect `bitpont_read_aave_reserve`. If it is public and read-only, request approval to read it once with `network` set to `base` and once with `ethereum`. Show the USDC contract, supply APY and observation time for each. Skip comparisons if a result is stale, incomplete or unavailable, or a reserve is inactive, frozen or paused. Stop before any wallet action.
+
+Check `data.asset`, `data.apy` and `observedAt` in the [Base JSON](https://www.bitpont.com/api/v1/read/aave.reserve?network=base) and [Ethereum JSON](https://www.bitpont.com/api/v1/read/aave.reserve?network=ethereum). Rates can change between requests. [Compare entry and exit costs](https://www.bitpont.com/help/ai-agents/compare-earn-yield-and-costs/) before deciding whether to move funds.
+
 ## Try a market check
 
 **Market data** · Inspect each capability with `bitpont_getTool`. For a public GET, verify `discovery:read` and `readOnlyHint: true` before allowing that specific lookup.
 
 - [BTC perpetuals](https://www.bitpont.com/perps/hyperliquid/btc/) — Ask `bitpont_read_hyperliquid_snapshot` for `kind` of `perp` and `market` of `perp:0`. Check BTC/USD and the observation time. Stop if the snapshot is stale.
-- [Aave USDC on Ethereum](https://www.bitpont.com/earn/ethereum/aave/usdc/) and [Base](https://www.bitpont.com/earn/base/aave/usdc/) — Compare `bitpont_read_aave_reserve` for each network. Match the USDC contract and check the paused and frozen flags before comparing supply APY.
 
 **Optional quotes** · `bitpont_solQuote` and `bitpont_bridgeQuote` use POST with `quotes:read` and `readOnlyHint: false`. Review the exact tool name and inputs separately. If your client allows only read-only tools, keep that setting and use the market links.
 
