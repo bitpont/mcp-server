@@ -4,6 +4,8 @@
 
 [Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Compare Earn markets](https://www.bitpont.com/earn/explore/) · [API reference](https://www.bitpont.com/developers/api-reference/) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/#bridgeTicket)
 
+[Cursor, OpenAI and GitHub Copilot setup](guides/api/README.md) · [GET API index and MCP tool names](guides/api/get.md) · [JavaScript SDK and TypeScript declarations](https://www.bitpont.com/developers/sdk/)
+
 ## Connect to the hosted server
 
 Select **Streamable HTTP**, name the connection `bitpont` and enter this server URL.
