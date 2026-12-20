@@ -2,7 +2,17 @@
 
 [Connect to Bitpont.com](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) to check token identities, inspect supported networks and find market pages in your AI client. This repository provides connection settings and usage guides. You can connect without installing a server or cloning this repository.
 
-[Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Compare Earn markets](https://www.bitpont.com/earn/explore/) · [API reference](https://www.bitpont.com/developers/api-reference/) · [Check SOL → USDC](https://www.bitpont.com/swap/sol/usdc/) · [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/#bridgeTicket)
+**Review a quote on Bitpont.com**
+
+| Start with | Receive | Open the market |
+| --- | --- | --- |
+| SOL on Solana | USDC on Solana | [Swap SOL for USDC](https://www.bitpont.com/swap/sol/usdc/?utm_source=github&utm_medium=repository&utm_campaign=swap&utm_content=mcp_server#swap-workspace) |
+| SOL on Solana | USDC on Base | [Bridge SOL to USDC](https://www.bitpont.com/bridge/solana/sol/base/usdc/?utm_source=github&utm_medium=repository&utm_campaign=sol_to_base&utm_content=mcp_server#bridgeTicket) |
+| USDC on Ethereum | USDC on Base | [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/?utm_source=github&utm_medium=repository&utm_campaign=usdc_to_base&utm_content=mcp_server#bridgeTicket) |
+
+Enter the amount on Bitpont. Confirm the destination network, minimum received and [fees](https://www.bitpont.com/fees/). You can use these links even if your client only allows tool discovery.
+
+[Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Compare Earn markets](https://www.bitpont.com/earn/explore/) · [API reference](https://www.bitpont.com/developers/api-reference/)
 
 [Download nine AI connection templates](https://raw.githubusercontent.com/bitpont/integrations/b518ebcc1a94f710f051a5c7ddef3742e95eb21d/examples/agent-connections/Bitpont-Agent-Connections.zip) · [Choose a client](guides/api/README.md) · [Browse 13 products](https://github.com/bitpont/integrations/tree/main/examples/agent-connections#product-guides)
 
@@ -81,7 +91,7 @@ Check `data.asset`, `data.apy` and `observedAt` in the [Base JSON](https://www.b
 
 **Optional quotes** · `bitpont_solQuote` and `bitpont_bridgeQuote` use POST with `quotes:read` and `readOnlyHint: false`. Review the exact tool name and inputs separately. If your client allows only read-only tools, keep that setting and use the market links.
 
-- [SOL to USDC](https://www.bitpont.com/swap/sol/usdc/) — Enter 0.01 SOL. [Check the four API inputs](https://www.bitpont.com/help/ai-agents/swaps-and-limit-orders/#field-example) before requesting the same estimate through MCP.
+- [SOL to USDC on Solana](https://www.bitpont.com/swap/sol/usdc/#swap-workspace) — Enter 0.01 SOL. [Check the four API inputs](https://www.bitpont.com/help/ai-agents/swaps-and-limit-orders/#field-example) before requesting the same estimate through MCP.
 - [Ethereum to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/#bridgeTicket) — Enter 100 USDC and compare available routes. The [direct deBridge example](https://www.bitpont.com/help/ai-agents/cross-chain-bridge/) uses token contracts and an amount in base units. Leave wallet, recipient and workspace fields out.
 
 [Copy a prompt for any of the four checks](https://github.com/bitpont/bitpont/blob/main/docs/MARKETS.md). A quote is an estimate. Stop before preparing or submitting a transaction.
