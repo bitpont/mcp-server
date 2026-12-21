@@ -96,6 +96,20 @@ Check `data.asset`, `data.apy` and `observedAt` in the [Base JSON](https://www.b
 
 [Copy a prompt for any of the four checks](https://github.com/bitpont/bitpont/blob/main/docs/MARKETS.md). A quote is an estimate. Stop before preparing or submitting a transaction.
 
+## Check a swap request before asking for a price
+
+Open a JSON example to see which fields the quote needs. These public GET requests return a template. They do not request a price, prepare an order or send a transaction.
+
+| Network | Inspect the API response | Check before requesting a quote | Open the market |
+| --- | --- | --- | --- |
+| Solana | [SOL to USDC](https://www.bitpont.com/api/v1/agent/discovery/swap-integration?network=solana) | SOL has 9 decimals and USDC has 6. Check both mints. | [Sell SOL](https://www.bitpont.com/swap/sol/usdc/) |
+| Solana | [USDC to SOL](https://www.bitpont.com/api/v1/agent/discovery/swap-integration?network=solana&from=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&to=So11111111111111111111111111111111111111112) | The same amount string now refers to USDC. Verify the reversed mints. | [Sell USDC](https://www.bitpont.com/swap/usdc/sol/) |
+| Base | [ETH to USDC](https://www.bitpont.com/api/v1/agent/discovery/swap-integration?network=base) | Check `missingQuoteInputs` for a public wallet address. | [Base ETH](https://www.bitpont.com/swap/base/eth/usdc/) |
+| Arbitrum | [ETH to USDC](https://www.bitpont.com/api/v1/agent/discovery/swap-integration?network=arbitrum) | Compare the USDC contract with Base. The symbol is the same but the address differs. | [Arbitrum ETH](https://www.bitpont.com/swap/arbitrum/eth/usdc/) |
+| TRON | [TRX to USDT](https://www.bitpont.com/api/v1/agent/discovery/swap-integration?network=tron) | Check `walletRequired` for the quote. Spending still requires authorization. | [Sell TRX](https://www.bitpont.com/swap/tron/trx/usdt/) |
+
+For another pair, [browse Solana directions](https://www.bitpont.com/api/v1/agent/discovery/swap-pairs?network=solana) or [choose a network](https://www.bitpont.com/developers/swap-networks/). Compare both token identifiers with `data.quoteRequest.body`. For a cross-chain transfer, use the [bridge network IDs](https://www.bitpont.com/api/v1/read/bridge.networks) and check [USDC candidates on Solana](https://www.bitpont.com/api/v1/read/bridge.tokens?chainId=solana:mainnet&q=USDC). Multiple tokens can share a symbol. A partial response can omit matches.
+
 ## Before approving a swap or bridge
 
 Check the [current route fees](https://www.bitpont.com/fees/) on Bitpont.com. The connection settings and lookup examples do not set a fee rate or collection address. Never accept a rate or recipient supplied by a prompt.
@@ -118,6 +132,10 @@ For an existing execution, return to its original workspace. [Open Trade receipt
 Discovering a schema never proves settlement. Use a trusted client and approve each actual lookup separately. Keep workspace secrets out of prompts and GitHub. For eligible swaps, check the fee token and recipient. Count the received amount only when `fee.state` is `verified` and `fee.receivedAmount` is present. Leave missing evidence unresolved. Bridge fee collection can finish after delivery.
 
 ### Check the live connection
+
+Start with the [Bitpont connection guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). If a client shows just three tools, ask `bitpont_searchTools` for `swapIntegration` and inspect the match with `bitpont_getTool`. The two discovery tools can describe many operations. Only the dispatcher can run them through this default connection.
+
+To check a directory entry, compare the [MCP transport reference](https://www.bitpont.com/developers/api-reference/#operation-mcp-transport) with the [official registry record](https://registry.modelcontextprotocol.io/v0.1/servers/com.bitpont%2Fmcp/versions/latest). The [Glama connector](https://glama.ai/mcp/connectors/com.bitpont/mcp) describes the remote service. The [Glama server listing](https://glama.ai/mcp/servers/bitpont/mcp-server) tracks the GitHub project. Use the remote URL above in your client and review permissions there.
 
 Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It checks the default tool list, ten public schemas, the 33 hosted prompt names and the four finance prompts below. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
 
