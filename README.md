@@ -30,7 +30,23 @@ Reuse an existing connection to this URL. For public discovery, choose **None** 
 
 **Moving from an older setup?** If your client starts a Bitpont process, review and disable that entry before switching to Streamable HTTP. Do not copy environment variables, keys, wallet modules or approval rules into the new connection. This setup does not migrate saved workspaces or signing permissions. If your client cannot use a remote server, [try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try).
 
+### First lookup without a wallet
+
+Check the tools your client lists for Bitpont. If it shows individual tools, try this prompt with only the pair lookup enabled.
+
+> Use only `bitpont_spotPairSearch` with `{"network":"base","from":"USDC","to":"ETH","limit":3}`. Show the network, token symbols and market path. Stop before requesting a quote.
+
+Look for `/swap/base/usdc/eth/` in the result. Open [USDC → ETH on Base](https://www.bitpont.com/swap/base/usdc/eth/) to review the market. The lookup identifies the pair. It gives no price or liquidity guarantee.
+
+To discover a bridge tool without requesting a transfer, try this separate prompt.
+
+> Call only `bitpont_findTools` with `{"product":"bridge","q":"bridgeQuote","limit":5}`. Show the matching tool name and scope, then stop.
+
+The expected match is `bitpont_bridgeQuote` with scope `quotes:read`. Leave that tool disabled for this exercise. If the client shows only part of the catalog, search its full tool list or use the browser lookup above.
+
 ### Choose the permissions you need
+
+**Check which tools are available first.** The three-tool instructions and filters below apply only when your client lists all three names in this table. If you see individual tools instead, use the direct examples above. Keep other tools disabled until you have reviewed their permissions.
 
 | Tool | Purpose | Suggested access |
 | --- | --- | --- |
@@ -46,7 +62,7 @@ Check that the server is named `bitpont` and points to `https://www.bitpont.com/
 
 In Replit, choose a **personal MCP server**. A saved connection makes tools available to Agent across your projects. Bitpont receives the arguments you send. Review each call to `bitpont_callTool` because it can change state. Start with a search only.
 
-> Use only Bitpont’s `bitpont_searchTools` to find bridge quote tools. List their names and stop. Do not request a quote or call the dispatcher.
+> Use only the available discovery tool (`bitpont_findTools` or `bitpont_searchTools`) to search for `bridgeQuote`. Show the matching name and stop before requesting a quote.
 
 ### Try a read-only request
 
@@ -59,7 +75,7 @@ Check the network and token addresses in `data.items`. The `path` field should o
 <details>
 <summary>Check the exact arguments for the Base lookup</summary>
 
-Use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, approve only the following arguments after verifying that the capability is public, read-only and non-destructive.
+If your client lists `bitpont_spotPairSearch` directly, pass only the inner `arguments` object to it. Otherwise, in the three-tool setup, use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, approve only the following arguments after verifying that the capability is public, read-only and non-destructive.
 
 ```json
 {
