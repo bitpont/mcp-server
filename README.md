@@ -32,7 +32,7 @@ Reuse an existing connection to this URL. For public discovery, choose **None** 
 
 ### First lookup without a wallet
 
-Check the tools your client lists for Bitpont. If it shows individual tools, try this prompt with only the pair lookup enabled.
+Check the tools your client lists for Bitpont. If it shows individual tools, look for `bitpont_spotPairSearch` beyond the first page. When using MCP directly, pass each `nextCursor` back as `params.cursor` in the next `tools/list` request until the server omits it. Keep only the pair lookup enabled for this prompt.
 
 > Use only `bitpont_spotPairSearch` with `{"network":"base","from":"USDC","to":"ETH","limit":3}`. Show the network, token symbols and market path. Stop before requesting a quote.
 
@@ -153,7 +153,7 @@ Start with the [Bitpont connection guide](https://www.bitpont.com/help/ai-agents
 
 To check a directory entry, compare the [MCP transport reference](https://www.bitpont.com/developers/api-reference/#operation-mcp-transport) with the [official registry record](https://registry.modelcontextprotocol.io/v0.1/servers/com.bitpont%2Fmcp/versions/latest). The [Glama connector](https://glama.ai/mcp/connectors/com.bitpont/mcp) describes the remote service. The [Glama server listing](https://glama.ai/mcp/servers/bitpont/mcp-server) tracks the GitHub project. Use the remote URL above in your client and review permissions there.
 
-Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It checks the default tool list, ten public schemas, the 33 hosted prompt names and the four finance prompts below. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
+Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It checks every page of the tool list, ten public schemas, the 33 hosted prompt names and the four finance prompts below. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
 
 ## Review funding, costs, payments and recovery
 
@@ -197,7 +197,7 @@ For a shared project, review the workspace first. Merge this entry into `.mcp.js
 }
 ```
 
-The list selects the three hosted tools. Keep approval enabled for dispatch. To inspect schemas only, remove `bitpont_callTool`. Use **MCP: List Servers** in the intended session and [try the pair lookup](#try-a-read-only-request) with dispatch enabled. See the [VS Code configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) for destination and trust settings.
+This allowlist targets the three compact tools. If your client lists individual operations instead, allow only the specific lookup you need. Keep approval enabled for dispatch. To inspect schemas only, remove `bitpont_callTool`. Use **MCP: List Servers** in the intended session and [try the pair lookup](#try-a-read-only-request) with dispatch enabled. See the [VS Code configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) for destination and trust settings.
 
 </details>
 
