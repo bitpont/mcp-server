@@ -4,7 +4,7 @@ Use [MCPorter's CLI](https://github.com/openclaw/mcporter) to distinguish the Sa
 
 ## Review the connection
 
-Use an existing, trusted MCPorter installation. The commands below use MCPorter 0.18.0. Review [bitpont.json](bitpont.json) in an empty directory. It points to `https://www.bitpont.com/api/v1/mcp` and includes no additional imports, commands or headers. Using this file explicitly leaves your saved servers unchanged.
+Use an existing, trusted MCPorter installation. The commands below use MCPorter 0.18.0. Review [bitpont.json](bitpont.json) in an empty directory. It points to `https://www.bitpont.com/api/v1/mcp?catalog=compact` and includes no additional imports, commands or headers. Using this file explicitly leaves your saved servers unchanged.
 
 ```sh
 mcporter --config bitpont.json list bitpont --brief --no-oauth

@@ -4,7 +4,7 @@ Use [Strands Agents for Python](https://strandsagents.com/docs/user-guide/sdk/to
 
 ## Check the connection
 
-1. Inspect your existing server configuration for `bitpont`, aliases and bridges pointing to `https://www.bitpont.com/api/v1/mcp`. Resolve variable references and reuse an existing connection if present.
+1. Inspect your existing server configuration for `bitpont`, aliases and bridges pointing to `https://www.bitpont.com/api/v1/mcp?catalog=compact`. Resolve variable references and reuse an existing connection if present.
 2. Review [bitpont-strands.json](bitpont-strands.json). If needed, add the single `bitpont` object to the existing `mcpServers` map in your trusted Strands configuration. Preserve the tool filters and any other servers. Keep configuration files outside automatically loaded workspace directories.
 3. In the application, use the Strands MCP client's JSON server loader with that configuration. Check the tools exposed to your agent before attaching a model. Expect only `bitpont_searchTools` and `bitpont_getTool` from Bitpont. Stop if the list is incomplete or contains the dispatcher.
 

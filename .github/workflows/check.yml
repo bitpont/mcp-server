@@ -27,7 +27,9 @@ jobs:
           import subprocess
           from urllib.parse import parse_qs, unquote, urlsplit
 
-          endpoint = "https://www.bitpont.com/api/v1/mcp"
+          base_url = "https://www.bitpont.com/api/v1/mcp"
+          endpoint = base_url + "?catalog=full"
+          compact_url = base_url + "?catalog=compact"
           help_url = "https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/"
           files = {Path(p) for p in subprocess.check_output(
               ["git", "ls-files", "-z"], text=True).split("\0") if p}
@@ -52,10 +54,10 @@ jobs:
           expected = {
               "examples/client.json": server(url=endpoint),
               "examples/bitpont-deepchat.json": server(type="http", url=endpoint, authorization={"mode": "none"}),
-              "guides/jupyter-ai/bitpont.json": {"mcp_servers": [{"type": "http", "name": "bitpont", "url": endpoint}]},
-              "guides/mcporter/bitpont.json": {**server(baseUrl=endpoint), "imports": []},
+              "guides/jupyter-ai/bitpont.json": {"mcp_servers": [{"type": "http", "name": "bitpont", "url": compact_url}]},
+              "guides/mcporter/bitpont.json": {**server(baseUrl=compact_url), "imports": []},
               "guides/strands/bitpont-strands.json": server(
-                  transport="streamable-http", url=endpoint,
+                  transport="streamable-http", url=compact_url,
                   tool_filters={"allowed": [r"^bitpont_searchTools\Z", r"^bitpont_getTool\Z"]}),
           }
           for path, shape in expected.items():
@@ -68,13 +70,13 @@ jobs:
           description = info.pop("description")
           assert "bitpont_searchTools,bitpont_getTool" in description and description.endswith(help_url)
           assert info == {"id": "bitpont", "name": "Bitpont"}
-          assert entry == {"type": "mcp", "url": endpoint, "auth_type": "none",
+          assert entry == {"type": "mcp", "url": compact_url, "auth_type": "none",
                            "key": "", "forward_cookies": False, "headers": {}}
 
           # Pin the reviewed Rill YAML, including the user check and allowlist, without a YAML dependency.
           rill = Path("guides/rill/connectors/bitpont.yaml")
-          assert "url: " + endpoint in rill.read_text(encoding="utf-8").splitlines()
-          assert hashlib.sha256(rill.read_bytes()).hexdigest() == "b59ddb9ad327098db84a6f73b609fcc75b36d0286e5475674ea0ade48bc3ca14"
+          assert "url: " + compact_url in rill.read_text(encoding="utf-8").splitlines()
+          assert hashlib.sha256(rill.read_bytes()).hexdigest() == "450bfe27dde962a3bade427bf6ad1a4c008d4fc229cb65f972cdffa60aaf2de8"
 
           allowed = set(expected) | {webui, rill.as_posix(), ".github/workflows/check.yml",
               ".github/dependabot.yml", ".gitattributes", ".gitignore", "LICENSE"}
@@ -92,10 +94,10 @@ jobs:
               "README.md": [
                   ("text", endpoint),
                   lookup("bitpont_spotPairSearch", {"network": "base", "from": "USDC", "to": "ETH", "limit": 3}),
-                  ("json", server(type="http", url=endpoint,
+                  ("json", server(type="http", url=compact_url,
                                   tools=["bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"])),
-                  ("sh", f"codex mcp add bitpont --url {endpoint}\ncodex mcp get bitpont"),
-                  ("sh", f"claude mcp add --transport http --scope local bitpont {endpoint}\nclaude mcp get bitpont"),
+                  ("sh", f"codex mcp add bitpont --url '{endpoint}'\ncodex mcp get bitpont"),
+                  ("sh", f"claude mcp add --transport http --scope local bitpont '{endpoint}'\nclaude mcp get bitpont"),
                   ("json", server(url=endpoint)),
                   lookup("bitpont_read_bridge_tokens", {"chainId": "evm:42161", "q": "USDC"}),
               ],
@@ -122,7 +124,7 @@ jobs:
                   if re.match(r"^\s*(?:codex|claude)\s+mcp\s+add\b", line):
                       assert line.strip() in setup_lines, file
               for url in re.findall(r'https?://[^\s\x60<>()"]+/api/v1/mcp[^\s\x60<>()"]*', body):
-                  assert url == endpoint, (file, url)
+                  assert url.removesuffix(chr(39)) in {base_url, endpoint, compact_url}, (file, url)
               blocks = re.findall(r"^```(\w+)\n(.*?)\n```$", body, re.M | re.S)
               assert len(re.findall(r"^\s*(?:```|~~~)", body, re.M)) == len(blocks) * 2, file
               actual = [(kind, parse(code) if kind == "json" else code) for kind, code in blocks]
@@ -189,17 +191,20 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions: {}
     steps:
       - name: Check public schemas and finance guidance without dispatching actions
         shell: bash
         run: |
           python3 -I -S -B - <<'PY'
+          import hashlib
           import json
           import subprocess
 
-          endpoint = "https://www.bitpont.com/api/v1/mcp"
+          base_url = "https://www.bitpont.com/api/v1/mcp"
+          endpoint = base_url + "?catalog=full"
+          compact_url = base_url + "?catalog=compact"
           version = "2025-11-25"
 
 
@@ -246,13 +251,16 @@ jobs:
               return msg["result"]
 
 
-          init = rpc("initialize", {
-              "protocolVersion": version, "capabilities": {},
-              "clientInfo": {"name": "bitpont-github-compatibility", "version": "1.0.0"}
-          }, 1)
-          assert init["protocolVersion"] == version and init["serverInfo"]["name"] == "bitpont"
-          assert "tools" in init["capabilities"]
-          rpc("notifications/initialized", {})
+          def initialize():
+              init = rpc("initialize", {
+                  "protocolVersion": version, "capabilities": {},
+                  "clientInfo": {"name": "bitpont-github-compatibility", "version": "1.0.0"}
+              }, 1)
+              assert init["protocolVersion"] == version and init["serverInfo"]["name"] == "bitpont"
+              assert "tools" in init["capabilities"]
+              rpc("notifications/initialized", {})
+              return init
+
           def list_catalog(kind, first_id):
               assert kind in {"tools", "prompts"}
               items = {}
@@ -274,40 +282,47 @@ jobs:
                   params = {"cursor": cursor}
               raise AssertionError(f"Review {kind} pagination: exceeded 64 pages")
 
-          tools = list_catalog("tools", 100)
+          def catalogue(label, first_id):
+              init = initialize()
+              tools = list_catalog("tools", first_id)
+              names = ("\n".join(sorted(tools)) + "\n").encode()
+              digest = hashlib.sha256(names).hexdigest()
+              print(f"{label}: {len(tools)} distinct tools, names SHA-256 {digest}", flush=True)
+              return init, tools, digest
+
+          expected = "855629648d5b5d97b58d7a167150a627c97ca7cb57a54c7f96f220d9e566249b"
+          init, full, digest = catalogue("Explicit full", 100)
+          assert len(full) == 1253 and digest == expected, "Review full catalogue membership"
+          for name in ("bitpont_findTools", "bitpont_describeTool", "bitpont_spotPairSearch",
+                       "bitpont_bridgeRouteSearch", "bitpont_earnOfferingSearch"):
+              assert full[name]["annotations"]["readOnlyHint"] is True, name
+              assert full[name]["annotations"]["destructiveHint"] is False, name
+          submit = full["bitpont_tronSignedSubmit"]
+          assert submit["annotations"]["readOnlyHint"] is False
+          assert submit["annotations"]["destructiveHint"] is True
+
+          endpoint = base_url
+          _, default, default_digest = catalogue("Bare URL", 300)
+          same = len(default) == 1253 and default_digest == expected and default.keys() == full.keys()
+          if not same:
+              print(f"::error::Bare URL lists {len(default)} tools. Expected the same 1,253 names as full.")
+
+          # Dispatcher schema lookups belong only to the explicitly selected compact mode.
+          endpoint = compact_url
+          _, tools, _ = catalogue("Compact", 400)
           compact = {"bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"}
-          if compact.intersection(tools):
-              # The default endpoint also exposes seven direct operations alongside discovery.
-              direct = {
-                  "bitpont_networks": set(),
-                  "bitpont_earnOfferingSearch": {"network"},
-                  "bitpont_checkInputs": {"tool", "arguments"},
-                  "bitpont_swapQuote": {"network", "from", "to", "amount", "wallet", "slippageBps"},
-                  "bitpont_bridgeQuote": {"sourceChain", "from", "destinationChain", "to", "amount", "slippageBps"},
-                  "bitpont_executionPreflight": {"executionId"},
-                  "bitpont_executionLookup": {"requestId"},
-              }
-              assert set(tools) in (compact, compact.union(direct)), "Review advertised tool surface"
-              writable = {"bitpont_callTool", "bitpont_swapQuote", "bitpont_bridgeQuote"}
-              required = {
-                  "bitpont_searchTools": set(),
-                  "bitpont_getTool": {"name"},
-                  "bitpont_callTool": {"name", "arguments"},
-                  **direct,
-              }
-              for name, tool in tools.items():
-                  assert tool["annotations"]["readOnlyHint"] is (name not in writable), name
-                  assert tool["annotations"]["destructiveHint"] is (name == "bitpont_callTool"), name
-                  schema = tool["inputSchema"]
-                  assert schema["type"] == "object" and set(schema.get("required", [])) == required[name], name
-                  assert required[name] <= set(schema["properties"]), name
-          else:
-              for name in ("bitpont_spotPairSearch", "bitpont_bridgeRouteSearch", "bitpont_earnOfferingSearch"):
-                  assert tools[name]["annotations"]["readOnlyHint"] is True, name
-                  assert tools[name]["annotations"]["destructiveHint"] is False, name
-              submit = tools["bitpont_tronSignedSubmit"]
-              assert submit["annotations"]["readOnlyHint"] is False
-              assert submit["annotations"]["destructiveHint"] is True
+          assert set(tools) == compact, "Review compact tool surface"
+          required = {
+              "bitpont_searchTools": set(),
+              "bitpont_getTool": {"name"},
+              "bitpont_callTool": {"name", "arguments"},
+          }
+          for name, tool in tools.items():
+              assert tool["annotations"]["readOnlyHint"] is (name != "bitpont_callTool"), name
+              assert tool["annotations"]["destructiveHint"] is (name == "bitpont_callTool"), name
+              schema = tool["inputSchema"]
+              assert schema["type"] == "object" and set(schema.get("required", [])) == required[name], name
+              assert required[name] <= set(schema["properties"]), name
 
           # The only invocation below is schema lookup. Never dispatch the named capability.
           checks = {
@@ -338,6 +353,7 @@ jobs:
               if name == "bitpont_spotPairSearch":
                   assert {"network", "from", "to", "limit"} <= set(schema["properties"]), name
               print("Verified", name)
+          endpoint = base_url + "?catalog=full"
           assert "prompts" in init["capabilities"]
           prompts = list_catalog("prompts", 200)
           assert len(prompts) >= 33 and set(finance) <= prompts.keys(), "Review hosted finance prompts"
@@ -353,4 +369,5 @@ jobs:
                   assert isinstance(content["text"], str) and content["text"].strip(), name
               print("Verified guidance for", name)
           print("Verified ten contracts,", len(prompts), "prompt names and four guidance responses.")
+          assert same, "Default catalogue does not match the reviewed 1,253 tools"
           PY

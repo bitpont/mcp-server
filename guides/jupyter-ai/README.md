@@ -14,7 +14,7 @@ The public connection needs no Bitpont key, wallet or local MCP process. Your mo
 2. Review [bitpont.json](bitpont.json). For an empty workspace, save its contents as `.jupyter/mcp_settings.json` in the workspace root. If the file exists, preserve its settings and add only the single object to the existing `mcp_servers` array. Skip this step if the same URL is present. Resolve any name conflict before saving.
 3. Restart JupyterLab. Open Agent Chat in that project and select Jupyternaut. The chat file’s location determines which nearby `.jupyter` directory applies. See [Jupyter AI’s HTTP configuration](https://jupyter-ai.readthedocs.io/en/stable/users/chat/tools.html#http-servers).
 
-For manual configuration, the server type is `http` and the Streamable HTTP URL is `https://www.bitpont.com/api/v1/mcp`. Leave authentication headers empty.
+For manual configuration, the server type is `http` and the Streamable HTTP URL is `https://www.bitpont.com/api/v1/mcp?catalog=compact`. Leave authentication headers empty.
 
 ## Check the tool first
 

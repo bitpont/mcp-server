@@ -1,7 +1,7 @@
 [
   {
     "type": "mcp",
-    "url": "https://www.bitpont.com/api/v1/mcp",
+    "url": "https://www.bitpont.com/api/v1/mcp?catalog=compact",
     "auth_type": "none",
     "key": "",
     "forward_cookies": false,
