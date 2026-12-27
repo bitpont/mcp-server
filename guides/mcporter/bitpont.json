@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "bitpont": {
-      "baseUrl": "https://www.bitpont.com/api/v1/mcp"
+      "baseUrl": "https://www.bitpont.com/api/v1/mcp?catalog=compact"
     }
   },
   "imports": []

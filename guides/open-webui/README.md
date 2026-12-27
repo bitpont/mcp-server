@@ -6,9 +6,9 @@ Use the [hosted Bitpont MCP server](https://www.bitpont.com/help/ai-agents/conne
 
 ## Add a private connector
 
-1. Open **Settings → Integrations** in the admin section. In **Tools → Connectors**, search for `bitpont` and `https://www.bitpont.com/api/v1/mcp`. If a matching connection exists, review it with its owner and skip the import. Do not edit a shared connection for this test.
+1. Open **Settings → Integrations** in the admin section. In **Tools → Connectors**, search for `bitpont` and `https://www.bitpont.com/api/v1/mcp?catalog=compact`. If a matching connection exists, review it with its owner and skip the import. Do not edit a shared connection for this test.
 2. Check that the instance allows external tools and has `ENABLE_FORWARD_USER_INFO_HEADERS` off. If it is on, the server can receive personal and chat identifiers even with Auth set to None. Stop if that setting is on or unknown. Avoid changing the instance-wide policy for this example.
-3. Choose **+ → MCP** and open a fresh **Add Connection** dialog. Select **Import** and choose [bitpont-open-webui.json](bitpont-open-webui.json). Confirm **MCP (Streamable HTTP)**, URL `https://www.bitpont.com/api/v1/mcp`, ID `bitpont`, **Auth → None**, empty headers, no keys or extra access grants, and the disabled switch. Cancel if any setting differs. The importer can retain values from a previously edited form.
+3. Choose **+ → MCP** and open a fresh **Add Connection** dialog. Select **Import** and choose [bitpont-open-webui.json](bitpont-open-webui.json). Confirm **MCP (Streamable HTTP)**, URL `https://www.bitpont.com/api/v1/mcp?catalog=compact`, ID `bitpont`, **Auth → None**, empty headers, no keys or extra access grants, and the disabled switch. Cancel if any setting differs. The importer can retain values from a previously edited form.
 4. Under **Advanced → Function Name Filter List**, paste this line exactly.
 
 ```text

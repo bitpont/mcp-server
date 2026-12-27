@@ -12,7 +12,7 @@ Merge only the settings for your client. Save the original configuration first. 
 
 ## Choose a client
 
-Use Streamable HTTP at `https://www.bitpont.com/api/v1/mcp`. Reuse an existing connection to that URL. For public discovery, leave credentials and headers empty. Bitpont receives the arguments you approve. A model provider can also process tool results and charge for model use.
+Use Streamable HTTP at `https://www.bitpont.com/api/v1/mcp?catalog=compact`. Reuse an existing connection to that URL. For public discovery, leave credentials and headers empty. Bitpont receives the arguments you approve. A model provider can also process tool results and charge for model use.
 
 | Client | Connect once | Check the connection |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ For a client without remote MCP, [run a lookup on Bitpont.com](https://www.bitpo
 
 Expect method `GET`, resource ID `bridge.tokens` and one required field, `chainId`. The search term `q` is optional. The [GET index](get.md#swaps-and-bridges) maps that ID to `/api/v1/read/bridge.tokens`. If the schema changes, check the [current resource contract](https://www.bitpont.com/api/v1/resources) before building a request.
 
-Follow each `nextCursor` by passing it as `params.cursor` on the next `tools/list` request. The default connection offers discovery alongside direct operations. A capability such as `bitpont_read_bridge_tokens` can be available through `bitpont_getTool` even if it is absent from the direct tool list. If discovery is unavailable, check the [current resource contract](https://www.bitpont.com/api/v1/resources). Keep `bitpont_callTool` and direct operations disabled during discovery. Keep secrets, private account data and wallet details out of the examples.
+Follow each `nextCursor` by passing it as `params.cursor` on the next `tools/list` request. These examples use compact mode. With the full URL use `bitpont_findTools` and `bitpont_describeTool` instead. A capability such as `bitpont_read_bridge_tokens` can be available through `bitpont_getTool` even if it is absent from the direct tool list. If discovery is unavailable, check the [current resource contract](https://www.bitpont.com/api/v1/resources). Keep `bitpont_callTool` and direct operations disabled during discovery. Keep secrets, private account data and wallet details out of the examples.
 
 ### OpenAI Agents SDK for Python
 
