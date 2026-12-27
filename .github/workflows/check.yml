@@ -146,6 +146,18 @@ jobs:
           assert {file for file in files if file.parts[0] == "guides" and file.suffix == ".md"} <= targets
           assert {file for file in files if file.suffix in {".json", ".yaml"}} <= targets
 
+          # Review the archive, individual templates and published checksum together.
+          revision = "0081452a77668cb55350e5a5ef96dc02a74058e4"
+          digest = "0c728d34207c317220cefa043d4cf1bec69a51a61960489df3464d3ba29048aa"
+          directory = f"https://raw.githubusercontent.com/bitpont/integrations/{revision}/examples/agent-connections/"
+          archive = directory + "Bitpont-Agent-Connections.zip"
+          guide = docs[Path("guides/api/README.md")]
+          for body in (docs[Path("README.md")], guide):
+              assert f"]({archive})" in body, "Review the connection settings ZIP"
+          assert f"`{digest}`" in guide, "Check the connection settings ZIP checksum"
+          for name in ("claude-code.json", "claude-messages.json", "grok-build.toml", "grok-responses.json"):
+              assert f"]({directory}{name})" in guide, name
+
           def params(base, *keys):
               value, = [link for link in links if link.partition("?")[0] == base]
               url = urlsplit(value)

@@ -14,7 +14,7 @@ Enter the amount on Bitpont. Confirm the destination network, minimum received a
 
 [Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Compare Earn markets](https://www.bitpont.com/earn/explore/) · [API reference](https://www.bitpont.com/developers/api-reference/)
 
-[Download nine AI connection templates](https://raw.githubusercontent.com/bitpont/integrations/b518ebcc1a94f710f051a5c7ddef3742e95eb21d/examples/agent-connections/Bitpont-Agent-Connections.zip) · [Choose a client](guides/api/README.md) · [Browse 13 products](https://github.com/bitpont/integrations/tree/main/examples/agent-connections#product-guides)
+[Download nine AI connection templates](https://raw.githubusercontent.com/bitpont/integrations/0081452a77668cb55350e5a5ef96dc02a74058e4/examples/agent-connections/Bitpont-Agent-Connections.zip) · [Choose a client](guides/api/README.md) · [Browse 13 products](https://github.com/bitpont/integrations/tree/main/examples/agent-connections#product-guides)
 
 [Agent starter kit](https://www.bitpont.com/assets/sdk/bitpont-agent-kit.zip) · [GET API index and MCP tool names](guides/api/get.md) · [JavaScript SDK and TypeScript declarations](https://www.bitpont.com/developers/sdk/)
 
