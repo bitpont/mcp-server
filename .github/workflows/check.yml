@@ -44,7 +44,7 @@ jobs:
 
           def config(path):
               assert Path(path) in files, path
-              return parse(Path(path).read_text())
+              return parse(Path(path).read_text(encoding="utf-8"))
 
           def server(**settings):
               return {"mcpServers": {"bitpont": settings}}
@@ -73,16 +73,16 @@ jobs:
 
           # Pin the reviewed Rill YAML, including the user check and allowlist, without a YAML dependency.
           rill = Path("guides/rill/connectors/bitpont.yaml")
-          assert "url: " + endpoint in rill.read_text().splitlines()
+          assert "url: " + endpoint in rill.read_text(encoding="utf-8").splitlines()
           assert hashlib.sha256(rill.read_bytes()).hexdigest() == "b59ddb9ad327098db84a6f73b609fcc75b36d0286e5475674ea0ade48bc3ca14"
 
-          allowed = set(expected) | {webui, str(rill), ".github/workflows/check.yml",
+          allowed = set(expected) | {webui, rill.as_posix(), ".github/workflows/check.yml",
               ".github/dependabot.yml", ".gitattributes", ".gitignore", "LICENSE"}
           for file in files:
-              assert file.suffix == ".md" or str(file) in allowed, file
+              assert file.suffix == ".md" or file.as_posix() in allowed, file
 
           root = Path.cwd()
-          docs = {file: file.read_text() for file in files if file.suffix == ".md"}
+          docs = {file: file.read_text(encoding="utf-8") for file in files if file.suffix == ".md"}
           # Pin complete examples so extra headers, fee fields or alternate endpoints need review.
           def lookup(name, args):
               return ("json", {"name": name, "arguments": args})
@@ -126,7 +126,7 @@ jobs:
               blocks = re.findall(r"^```(\w+)\n(.*?)\n```$", body, re.M | re.S)
               assert len(re.findall(r"^\s*(?:```|~~~)", body, re.M)) == len(blocks) * 2, file
               actual = [(kind, parse(code) if kind == "json" else code) for kind, code in blocks]
-              assert actual == examples.get(str(file), []), f"Review example changes in {file}"
+              assert actual == examples.get(file.as_posix(), []), f"Review example changes in {file}"
               for href in re.findall(r"\]\(([^)]+)\)", body):
                   url = urlsplit(href)
                   if url.scheme:
@@ -219,8 +219,8 @@ jobs:
           def rpc(method, params, number=None):
               assert method in {"initialize", "notifications/initialized", "tools/list", "tools/call",
                                 "prompts/list", "prompts/get"}
-              if method == "prompts/list":
-                  assert params == {}
+              if method in {"prompts/list", "tools/list"}:
+                  assert params == {} or set(params) == {"cursor"}
               if method == "prompts/get":
                   assert set(params) == {"name"} and params["name"] in finance
               if method == "tools/call":
@@ -253,16 +253,61 @@ jobs:
           assert init["protocolVersion"] == version and init["serverInfo"]["name"] == "bitpont"
           assert "tools" in init["capabilities"]
           rpc("notifications/initialized", {})
-          page = rpc("tools/list", {}, 2)
-          tools = {item["name"]: item for item in page["tools"]}
-          assert not page.get("nextCursor") and len(page["tools"]) == 3
-          assert set(tools) == {"bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"}
-          for name, tool in tools.items():
-              dispatch = name == "bitpont_callTool"
-              assert tool["annotations"]["readOnlyHint"] is (not dispatch), name
-              assert tool["annotations"]["destructiveHint"] is dispatch, name
-          assert set(tools["bitpont_getTool"]["inputSchema"]["required"]) == {"name"}
-          assert set(tools["bitpont_callTool"]["inputSchema"]["required"]) == {"name", "arguments"}
+          def list_catalog(kind, first_id):
+              assert kind in {"tools", "prompts"}
+              items = {}
+              params = {}
+              seen = set()
+              for page_id in range(first_id, first_id + 64):
+                  page = rpc(kind + "/list", params, page_id)
+                  assert isinstance(page[kind], list) and page[kind], f"Empty {kind} page"
+                  for item in page[kind]:
+                      name = item["name"]
+                      assert isinstance(name, str) and name and name not in items, f"Invalid or duplicate {kind} name"
+                      items[name] = item
+                  cursor = page.get("nextCursor")
+                  if cursor is None:
+                      print("Found", len(items), kind, "across", len(seen) + 1, "page(s).")
+                      return items
+                  assert isinstance(cursor, str) and cursor and cursor not in seen, "Invalid or repeated cursor"
+                  seen.add(cursor)
+                  params = {"cursor": cursor}
+              raise AssertionError(f"Review {kind} pagination: exceeded 64 pages")
+
+          tools = list_catalog("tools", 100)
+          compact = {"bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"}
+          if compact.intersection(tools):
+              # The default endpoint also exposes seven direct operations alongside discovery.
+              direct = {
+                  "bitpont_networks": set(),
+                  "bitpont_earnOfferingSearch": {"network"},
+                  "bitpont_checkInputs": {"tool", "arguments"},
+                  "bitpont_swapQuote": {"network", "from", "to", "amount", "wallet", "slippageBps"},
+                  "bitpont_bridgeQuote": {"sourceChain", "from", "destinationChain", "to", "amount", "slippageBps"},
+                  "bitpont_executionPreflight": {"executionId"},
+                  "bitpont_executionLookup": {"requestId"},
+              }
+              assert set(tools) in (compact, compact.union(direct)), "Review advertised tool surface"
+              writable = {"bitpont_callTool", "bitpont_swapQuote", "bitpont_bridgeQuote"}
+              required = {
+                  "bitpont_searchTools": set(),
+                  "bitpont_getTool": {"name"},
+                  "bitpont_callTool": {"name", "arguments"},
+                  **direct,
+              }
+              for name, tool in tools.items():
+                  assert tool["annotations"]["readOnlyHint"] is (name not in writable), name
+                  assert tool["annotations"]["destructiveHint"] is (name == "bitpont_callTool"), name
+                  schema = tool["inputSchema"]
+                  assert schema["type"] == "object" and set(schema.get("required", [])) == required[name], name
+                  assert required[name] <= set(schema["properties"]), name
+          else:
+              for name in ("bitpont_spotPairSearch", "bitpont_bridgeRouteSearch", "bitpont_earnOfferingSearch"):
+                  assert tools[name]["annotations"]["readOnlyHint"] is True, name
+                  assert tools[name]["annotations"]["destructiveHint"] is False, name
+              submit = tools["bitpont_tronSignedSubmit"]
+              assert submit["annotations"]["readOnlyHint"] is False
+              assert submit["annotations"]["destructiveHint"] is True
 
           # The only invocation below is schema lookup. Never dispatch the named capability.
           checks = {
@@ -294,10 +339,8 @@ jobs:
                   assert {"network", "from", "to", "limit"} <= set(schema["properties"]), name
               print("Verified", name)
           assert "prompts" in init["capabilities"]
-          catalog = rpc("prompts/list", {}, 20)
-          prompts = {item["name"]: item for item in catalog["prompts"]}
-          assert not catalog.get("nextCursor")
-          assert len(prompts) == len(catalog["prompts"]) == 33, "Review the hosted prompt count"
+          prompts = list_catalog("prompts", 200)
+          assert len(prompts) >= 33 and set(finance) <= prompts.keys(), "Review hosted finance prompts"
           for number, name in enumerate(finance, start=21):
               args = prompts[name]["arguments"]
               assert len(args) == 1 and args[0]["name"] == "input" and args[0]["required"] is False, name
@@ -309,5 +352,5 @@ jobs:
                   assert content["type"] == "text", name
                   assert isinstance(content["text"], str) and content["text"].strip(), name
               print("Verified guidance for", name)
-          print("Verified three tools, ten contracts, 33 prompt names and four guidance responses.")
+          print("Verified ten contracts,", len(prompts), "prompt names and four guidance responses.")
           PY

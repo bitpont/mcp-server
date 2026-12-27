@@ -28,7 +28,7 @@ Use Streamable HTTP at `https://www.bitpont.com/api/v1/mcp`. Reuse an existing c
 | Gemini CLI | The [Gemini example](https://www.bitpont.com/developers/ai-clients/#gemini) selects Treasury. For the bridge example below, use the unfiltered URL above as `httpUrl` and restart the CLI. | Use `/mcp` to inspect the server. |
 | Perplexity | Follow the [Bitpont setup for Perplexity](https://www.bitpont.com/developers/ai-clients/#perplexity) if your client supports remote MCP. | Confirm the server URL and check which tools are enabled. |
 
-For a direct [Copilot CLI connection](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), set the tool list to `bitpont_searchTools,bitpont_getTool` when you only need discovery. The server may still advertise all three tools.
+For a direct [Copilot CLI connection](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), set the tool list to `bitpont_searchTools,bitpont_getTool` when you only need discovery. The server can also advertise the dispatcher and direct operations. Keep both out of a discovery-only allowlist.
 
 For a client without remote MCP, [run a lookup on Bitpont.com](https://www.bitpont.com/help/ai-agents/#agent-try). The plugin instructions above use Bitpont’s GitHub repository. Marketplace availability varies by client.
 
@@ -38,7 +38,7 @@ For a client without remote MCP, [run a lookup on Bitpont.com](https://www.bitpo
 
 Expect method `GET`, resource ID `bridge.tokens` and one required field, `chainId`. The search term `q` is optional. The [GET index](get.md#swaps-and-bridges) maps that ID to `/api/v1/read/bridge.tokens`. If the schema changes, check the [current resource contract](https://www.bitpont.com/api/v1/resources) before building a request.
 
-An unfiltered connection normally advertises three tools. Keep `bitpont_callTool` disabled during discovery. It can dispatch operations that change state. A displayed tool list alone does not establish which calls a client will permit. Keep secrets, private account data and wallet details out of the examples.
+Follow each `nextCursor` by passing it as `params.cursor` on the next `tools/list` request. The default connection offers discovery alongside direct operations. A capability such as `bitpont_read_bridge_tokens` can be available through `bitpont_getTool` even if it is absent from the direct tool list. If discovery is unavailable, check the [current resource contract](https://www.bitpont.com/api/v1/resources). Keep `bitpont_callTool` and direct operations disabled during discovery. Keep secrets, private account data and wallet details out of the examples.
 
 ### OpenAI Agents SDK for Python
 

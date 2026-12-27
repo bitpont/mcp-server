@@ -32,21 +32,21 @@ Reuse an existing connection to this URL. For public discovery, choose **None** 
 
 ### First lookup without a wallet
 
-Check the tools your client lists for Bitpont. If it shows individual tools, try this prompt with only the pair lookup enabled.
+Start with the two discovery tools. The hosted endpoint currently lists ten tools, including both discovery tools, the dispatcher and seven direct operations. Your client may show fewer. When using MCP directly, follow each `nextCursor` as `params.cursor` on the next `tools/list` request until it is absent.
 
-> Use only `bitpont_spotPairSearch` with `{"network":"base","from":"USDC","to":"ETH","limit":3}`. Show the network, token symbols and market path. Stop before requesting a quote.
+> Use only `bitpont_searchTools` with `{"query":"spotPairSearch","limit":2}`. Inspect the matching `bitpont_spotPairSearch` schema with `bitpont_getTool`. Show the network and token input fields, then stop.
 
-Look for `/swap/base/usdc/eth/` in the result. Open [USDC → ETH on Base](https://www.bitpont.com/swap/base/usdc/eth/) to review the market. The lookup identifies the pair. It gives no price or liquidity guarantee.
+This checks the schema without dispatching a request. To see the pair, open [USDC → ETH on Base](https://www.bitpont.com/swap/base/usdc/eth/) or use the [read-only lookup](#try-a-read-only-request) below.
 
 To discover a bridge tool without requesting a transfer, try this separate prompt.
 
-> Call only `bitpont_findTools` with `{"product":"bridge","q":"bridgeQuote","limit":5}`. Show the matching tool name and scope, then stop.
+> Use only `bitpont_searchTools` with `{"query":"bridgeQuote","limit":5}` and `bitpont_getTool` with `{"name":"bitpont_bridgeQuote"}`. Show the name, scope and required fields, then stop.
 
 The expected match is `bitpont_bridgeQuote` with scope `quotes:read`. Leave that tool disabled for this exercise. If the client shows only part of the catalog, search its full tool list or use the browser lookup above.
 
 ### Choose the permissions you need
 
-**Check which tools are available first.** The three-tool instructions and filters below apply only when your client lists all three names in this table. If you see individual tools instead, use the direct examples above. Keep other tools disabled until you have reviewed their permissions.
+**Check which tools are available first.** For discovery, enable only the first two tools in this table. Keep the dispatcher and direct operations disabled until you have reviewed the specific action and inputs.
 
 | Tool | Purpose | Suggested access |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Check the network and token addresses in `data.items`. The `path` field should o
 <details>
 <summary>Check the exact arguments for the Base lookup</summary>
 
-If your client lists `bitpont_spotPairSearch` directly, pass only the inner `arguments` object to it. Otherwise, in the three-tool setup, use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, approve only the following arguments after verifying that the capability is public, read-only and non-destructive.
+If your client lists `bitpont_spotPairSearch` directly, pass only the inner `arguments` object to it. Otherwise, use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, approve only the following arguments after verifying that the capability is public, read-only and non-destructive.
 
 ```json
 {
@@ -149,15 +149,15 @@ Discovering a schema never proves settlement. Use a trusted client and approve e
 
 ### Check the live connection
 
-Start with the [Bitpont connection guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). If a client shows just three tools, ask `bitpont_searchTools` for `swapIntegration` and inspect the match with `bitpont_getTool`. The two discovery tools can describe many operations. Only the dispatcher can run them through this default connection.
+Start with the [Bitpont connection guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). Use `bitpont_searchTools` to find `swapIntegration` and inspect the match with `bitpont_getTool`. Some operations, including swap and bridge quotes, are callable directly. A discovery-only connection must filter out direct operations as well as the dispatcher.
 
 To check a directory entry, compare the [MCP transport reference](https://www.bitpont.com/developers/api-reference/#operation-mcp-transport) with the [official registry record](https://registry.modelcontextprotocol.io/v0.1/servers/com.bitpont%2Fmcp/versions/latest). The [Glama connector](https://glama.ai/mcp/connectors/com.bitpont/mcp) describes the remote service. The [Glama server listing](https://glama.ai/mcp/servers/bitpont/mcp-server) tracks the GitHub project. Use the remote URL above in your client and review permissions there.
 
-Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It checks the default tool list, ten public schemas, the 33 hosted prompt names and the four finance prompts below. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
+Maintainers can run **Actions → Check hosted MCP documentation → Run workflow** on `main`. The manual check connects only to Bitpont.com. It checks every page of the tool and prompt lists, ten public schemas and the four finance prompts below. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
 
 ## Review funding, costs, payments and recovery
 
-[Connect a prompt-capable client](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) via Streamable HTTP at `https://www.bitpont.com/api/v1/mcp` without query parameters. After initialization, `prompts/list` returns 33 prompts and `tools/list` returns three tools by default. The v1.36.0 local stdio download has 29 prompts. These four require the hosted connection.
+[Connect a prompt-capable client](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) via Streamable HTTP at `https://www.bitpont.com/api/v1/mcp` without query parameters. After initialization, follow each `prompts/list` cursor until the server omits it. The first page contains the four finance prompts below. The full catalog can span several pages. The v1.36.0 local stdio download has 29 prompts. These four require the hosted connection.
 
 | Prompt | What to check |
 | --- | --- |
@@ -197,7 +197,7 @@ For a shared project, review the workspace first. Merge this entry into `.mcp.js
 }
 ```
 
-The list selects the three hosted tools. Keep approval enabled for dispatch. To inspect schemas only, remove `bitpont_callTool`. Use **MCP: List Servers** in the intended session and [try the pair lookup](#try-a-read-only-request) with dispatch enabled. See the [VS Code configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) for destination and trust settings.
+This allowlist selects discovery and dispatch from the full tool list. For a direct lookup, allow only the individual operation you reviewed. Keep approval enabled for dispatch. To inspect schemas only, remove `bitpont_callTool`. Use **MCP: List Servers** in the intended session and [try the pair lookup](#try-a-read-only-request) with dispatch enabled. See the [VS Code configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) for destination and trust settings.
 
 </details>
 
