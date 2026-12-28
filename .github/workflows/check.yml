@@ -202,21 +202,16 @@ jobs:
           }
           print(f"Verified {len(docs)} Markdown files, finance prompt guidance, 7 connection files and 5 installer links offline.")
           PY
-
-  live-contracts:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions: {}
-    steps:
-      - name: Check public schemas and finance guidance without dispatching actions
+      - name: Test compact client contracts offline
+        env:
+          CHECK_MODE: offline
         shell: bash
-        run: |
-          python3 -I -S -B - <<'PY'
+        run: &check-contracts |
+          python3 -I -S -B - "$CHECK_MODE" <<'PY'
           import hashlib
           import json
           import subprocess
+          import sys
 
           base_url = "https://www.bitpont.com/api/v1/mcp"
           endpoint = base_url + "?catalog=full"
@@ -236,6 +231,80 @@ jobs:
               "bitpont_payment_readiness",
               "bitpont_transaction_recovery",
           )
+
+          checks = {
+              "bitpont_spotPairSearch": ("discovery:read", True, set()),
+              "bitpont_swapRouteObservations": ("discovery:read", True, {"network"}),
+              "bitpont_executionNext": ("positions:read", True, set()),
+              "bitpont_checkWorkflow": ("discovery:read", True, {"calls"}),
+              "bitpont_solQuote": ("quotes:read", False, {"inputMint", "outputMint", "amount", "slippageBps"}),
+              "bitpont_bridgeQuote": ("quotes:read", False,
+                  {"sourceChain", "from", "destinationChain", "to", "amount", "slippageBps"}),
+              "bitpont_swapReceipt": ("positions:read", True, {"executionId"}),
+              "bitpont_tradeReceipt": ("positions:read", True, {"executionId"}),
+              "bitpont_bridgeStatus": ("positions:read", True,
+                  {"sourceChain", "destinationChain", "orderId", "sourceTxHash"}),
+              "bitpont_bridgeFeeFollow": ("positions:read", True, {"network", "orderId"}),
+              "bitpont_bridgeFeeReceipt": ("positions:read", True, {"network", "orderId", "creationHash"}),
+              "bitpont_solBridgeFeeReceipt": ("positions:read", True, {"orderId", "signature"}),
+          }
+
+          def check_contract(name, tool):
+              scope, read_only, required = checks[name]
+              assert tool["name"] == name and tool["local"] is False, name
+              assert tool["method"] == "POST" and tool["scope"] == scope and tool["publicAccess"] is True, name
+              assert tool["annotations"]["readOnlyHint"] is read_only, name
+              assert tool["annotations"]["destructiveHint"] is False, name
+              schema = tool["inputSchema"]
+              assert schema["type"] == "object" and set(schema.get("required", [])) == required, name
+              assert required <= set(schema["properties"]), name
+              if name == "bitpont_spotPairSearch":
+                  assert {"network", "from", "to", "limit"} <= set(schema["properties"]), name
+              if name == "bitpont_executionNext":
+                  identifiers = {"requestId", "executionId"}
+                  assert identifiers <= set(schema["properties"]), name
+                  choices = schema["oneOf"]
+                  assert isinstance(choices, list) and len(choices) == 2, name
+                  assert {tuple(choice["required"]) for choice in choices} == {
+                      ("requestId",), ("executionId",)
+                  }, name
+
+          def test_client_reads():
+              # The recovery and route examples need schema inspection only.
+              recovery = "bitpont_executionNext"
+              routes = "bitpont_swapRouteObservations"
+              alternatives = [{"required": ["requestId"]}, {"required": ["executionId"]}]
+              ticket = {"type": "object", "properties": {"requestId": {}, "executionId": {}},
+                        "oneOf": alternatives}
+              route = {"type": "object", "properties": {"network": {}}, "required": ["network"]}
+              hints = {"readOnlyHint": True, "destructiveHint": False}
+              common = {"publicAccess": True, "local": False, "method": "POST", "annotations": hints}
+              for name, scope, schema in [(recovery, "positions:read", ticket), (routes, "discovery:read", route)]:
+                  tool = dict(common, name=name, scope=scope, inputSchema=schema)
+                  check_contract(name, tool)
+                  def reject(**patch):
+                      try:
+                          check_contract(name, {**tool, **patch})
+                      except (AssertionError, KeyError):
+                          return
+                      raise AssertionError(f"Accepted an incompatible schema for {name}")
+
+                  reject(scope="other:read")
+                  reject(annotations=dict(hints, readOnlyHint=False))
+                  reject(annotations=dict(hints, destructiveHint=True))
+                  reject(publicAccess=False)
+                  if name == recovery:
+                      reject(inputSchema=dict(ticket, oneOf=alternatives[:1] * 2))
+                      reject(inputSchema=dict(ticket, required=["requestId", "executionId"]))
+                      reject(inputSchema=dict(ticket, properties={"requestId": {}}))
+                  else:
+                      reject(inputSchema=dict(route, required=[]))
+              print("Verified route and recovery schema checks with offline fixtures.")
+
+          if sys.argv[1] == "offline":
+              test_client_reads()
+              sys.exit(0)
+          assert sys.argv[1] == "live"
 
           def rpc(method, params, number=None):
               assert method in {"initialize", "notifications/initialized", "tools/list", "tools/call",
@@ -357,34 +426,12 @@ jobs:
               assert schema["type"] == "object" and set(schema.get("required", [])) == helper_inputs[name], name
               assert helper_inputs[name] <= set(schema["properties"]), name
 
-          # The only invocation below is schema lookup. Never dispatch the named capability.
-          checks = {
-              "bitpont_spotPairSearch": ("discovery:read", True, set()),
-              "bitpont_checkWorkflow": ("discovery:read", True, {"calls"}),
-              "bitpont_solQuote": ("quotes:read", False, {"inputMint", "outputMint", "amount", "slippageBps"}),
-              "bitpont_bridgeQuote": ("quotes:read", False,
-                  {"sourceChain", "from", "destinationChain", "to", "amount", "slippageBps"}),
-              "bitpont_swapReceipt": ("positions:read", True, {"executionId"}),
-              "bitpont_tradeReceipt": ("positions:read", True, {"executionId"}),
-              "bitpont_bridgeStatus": ("positions:read", True,
-                  {"sourceChain", "destinationChain", "orderId", "sourceTxHash"}),
-              "bitpont_bridgeFeeFollow": ("positions:read", True, {"network", "orderId"}),
-              "bitpont_bridgeFeeReceipt": ("positions:read", True, {"network", "orderId", "creationHash"}),
-              "bitpont_solBridgeFeeReceipt": ("positions:read", True, {"orderId", "signature"}),
-          }
-          for number, (name, (scope, read_only, required)) in enumerate(checks.items(), start=3):
+          # Only fetch schemas. Never dispatch the named capabilities.
+          for number, name in enumerate(checks, start=3):
               result = rpc("tools/call", {"name": "bitpont_getTool", "arguments": {"name": name}}, number)
               assert result.get("isError", False) is False, name
               tool = result["structuredContent"]
-              assert tool["name"] == name and tool["local"] is False, name
-              assert tool["method"] == "POST" and tool["scope"] == scope and tool["publicAccess"] is True, name
-              assert tool["annotations"]["readOnlyHint"] is read_only, name
-              assert tool["annotations"]["destructiveHint"] is False, name
-              schema = tool["inputSchema"]
-              assert schema["type"] == "object" and set(schema.get("required", [])) == required, name
-              assert required <= set(schema["properties"]), name
-              if name == "bitpont_spotPairSearch":
-                  assert {"network", "from", "to", "limit"} <= set(schema["properties"]), name
+              check_contract(name, tool)
               print("Verified", name)
           endpoint = base_url + "?catalog=full"
           assert "prompts" in init["capabilities"]
@@ -401,7 +448,7 @@ jobs:
                   assert content["type"] == "text", name
                   assert isinstance(content["text"], str) and content["text"].strip(), name
               print("Verified guidance for", name)
-          print("Verified ten contracts,", len(prompts), "prompt names and four guidance responses.")
+          print("Verified", len(checks), "contracts,", len(prompts), "prompt names and four guidance responses.")
 
           def check_restricted(surface, definitions):
               if surface == "discovery":
@@ -430,3 +477,16 @@ jobs:
               "Default MCP must match full initialization and all 1,253 tool definitions"
           )
           PY
+
+  live-contracts:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Check public schemas and finance guidance without dispatching actions
+        shell: bash
+        env:
+          CHECK_MODE: live
+        run: *check-contracts
