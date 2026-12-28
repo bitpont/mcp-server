@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * *"
 permissions:
   contents: read
 
@@ -202,7 +204,7 @@ jobs:
           PY
 
   live-contracts:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
