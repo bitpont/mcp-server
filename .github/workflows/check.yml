@@ -301,8 +301,47 @@ jobs:
                       reject(inputSchema=dict(route, required=[]))
               print("Verified route and recovery schema checks with offline fixtures.")
 
+          # Counts published in the hosted endpoint guide. Verify through
+          # initialization and discovery only, including the execution surfaces.
+          specialist_counts = {
+              "readonly": 69,
+              "markets": 55,
+              "tokens": 18,
+              "portfolio": 57,
+              "discovery": 3,
+              "adaptive": 12,
+              "swap": 98,
+              "bridge": 55,
+              "earn": 110,
+              "derivatives": 102,
+              "treasury": 73,
+              "payments": 46,
+          }
+          restricted = {"readonly", "markets", "tokens", "portfolio", "discovery"}
+
+          def check_specialist(surface, definitions):
+              count = specialist_counts[surface]
+              assert len(definitions) == count, f"{surface}: expected {count}, found {len(definitions)}"
+              assert all(item.get("inputSchema", {}).get("type") == "object"
+                         for item in definitions.values()), f"{surface}: expected object input schemas"
+
+          def test_specialist_counts():
+              assert len(specialist_counts) == 12 and restricted <= specialist_counts.keys()
+              for surface, count in specialist_counts.items():
+                  item = {"inputSchema": {"type": "object"}}
+                  fixtures = {f"fixture_{i}": item for i in range(1, count)}
+                  check_specialist(surface, {**fixtures, "last": item})
+                  for invalid in (fixtures, {**fixtures, "last": {"inputSchema": {"type": "string"}}}):
+                      try:
+                          check_specialist(surface, invalid)
+                      except AssertionError:
+                          continue
+                      raise AssertionError(f"{surface}: accepted a missing or malformed schema")
+              print("Verified count and input schema fixtures for all 12 specialist endpoints.")
+
           if sys.argv[1] == "offline":
               test_client_reads()
+              test_specialist_counts()
               sys.exit(0)
           assert sys.argv[1] == "live"
 
@@ -468,11 +507,14 @@ jobs:
 
           # These specialist endpoints are separate client contracts. The discovery
           # endpoint publishes a read-only dispatcher. Check its declaration only.
-          for surface in ("readonly", "markets", "tokens", "portfolio", "discovery"):
+          for surface, count in specialist_counts.items():
               endpoint = base_url + "/" + surface
               initialize("bitpont-" + surface)
               definitions = list_catalog("tools", 500)
-              check_restricted(surface, definitions)
+              check_specialist(surface, definitions)
+              if surface in restricted:
+                  check_restricted(surface, definitions)
+              print(f"Verified {count} tool definitions on {surface}.")
           assert membership_ok and not mismatches and not changed, (
               "Default MCP must match full initialization and all 1,253 tool definitions"
           )
