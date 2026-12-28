@@ -1,6 +1,6 @@
 # Contributing to the hosted MCP guide
 
-This repository contains connection instructions and remote client settings for [Bitpont MCP](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). Use `https://www.bitpont.com/api/v1/mcp` for Streamable HTTP. Check for an existing guide or issue before proposing changes.
+This repository contains connection instructions and remote client settings for [Bitpont MCP](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). For Streamable HTTP, use `https://www.bitpont.com/api/v1/mcp?catalog=full` for the 1,253 named tools or `https://www.bitpont.com/api/v1/mcp?catalog=compact` for the three helpers. Keep the query string in client settings and examples. Check for an existing guide or issue before proposing changes.
 
 Keep settings minimal. Document where the client applies tool filters, what information it forwards, how users review requests and when a connection becomes active. Do not include credentials, logs, private account data or wallet details. See [security reporting](SECURITY.md) for private issues.
 

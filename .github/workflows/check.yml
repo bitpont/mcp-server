@@ -143,6 +143,8 @@ jobs:
                       assert url.fragment in {text.lower().replace(" ", "-") for text in headings}, href
           assert "https://www.bitpont.com/fees/" in links
           assert help_url in links and endpoint in docs[Path("README.md")]
+          for url in (endpoint, compact_url):
+              assert url in docs[Path("CONTRIBUTING.md")], "Show both explicit catalogue URLs to contributors"
           assert {file for file in files if file.parts[0] == "guides" and file.suffix == ".md"} <= targets
           assert {file for file in files if file.suffix in {".json", ".yaml"}} <= targets
 
@@ -313,11 +315,28 @@ jobs:
           assert submit["annotations"]["readOnlyHint"] is False
           assert submit["annotations"]["destructiveHint"] is True
 
+          # Compare parsed JSON without depending on key order. Python equality
+          # alone would treat a numeric 1 as a valid true permission hint.
+          def canonical(value):
+              return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
+
           endpoint = base_url
-          _, default, default_digest = catalogue("Bare URL", 300)
-          same = len(default) == 1253 and default_digest == expected and default.keys() == full.keys()
-          if not same:
-              print(f"::error::Bare URL lists {len(default)} tools. Expected the same 1,253 names as full.")
+          default_init, default, default_digest = catalogue("Bare URL", 300)
+          membership_ok = default_digest == expected and default.keys() == full.keys()
+          if not membership_ok:
+              missing = len(full.keys() - default.keys())
+              extra = len(default.keys() - full.keys())
+              print(f"::error::Bare URL lists {len(default)} tools. Expected 1,253. Missing {missing}, extra {extra}.")
+          # Report fixed labels and counts only. Avoid writing remote text into workflow commands.
+          fields = ("serverInfo", "capabilities", "instructions")
+          mismatches = [field for field in fields
+                        if canonical(default_init.get(field)) != canonical(init.get(field))]
+          if mismatches:
+              print("::error::Bare URL initialization differs from full in " + ", ".join(mismatches))
+          changed = sum(canonical(default[name]) != canonical(full[name])
+                        for name in full.keys() & default.keys())
+          if changed:
+              print(f"::error::Bare URL differs from full in {changed} shared tool definitions.")
 
           # Dispatcher schema lookups belong only to the explicitly selected compact mode.
           endpoint = compact_url
@@ -381,5 +400,7 @@ jobs:
                   assert isinstance(content["text"], str) and content["text"].strip(), name
               print("Verified guidance for", name)
           print("Verified ten contracts,", len(prompts), "prompt names and four guidance responses.")
-          assert same, "Default catalogue does not match the reviewed 1,253 tools"
+          assert membership_ok and not mismatches and not changed, (
+              "Default MCP must match full initialization and all 1,253 tool definitions"
+          )
           PY
