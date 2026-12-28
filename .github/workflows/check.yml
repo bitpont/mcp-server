@@ -267,12 +267,12 @@ jobs:
               return msg["result"]
 
 
-          def initialize():
+          def initialize(expected_name="bitpont"):
               init = rpc("initialize", {
                   "protocolVersion": version, "capabilities": {},
                   "clientInfo": {"name": "bitpont-github-compatibility", "version": "1.0.0"}
               }, 1)
-              assert init["protocolVersion"] == version and init["serverInfo"]["name"] == "bitpont"
+              assert init["protocolVersion"] == version and init["serverInfo"]["name"] == expected_name
               assert "tools" in init["capabilities"]
               rpc("notifications/initialized", {})
               return init
@@ -402,6 +402,30 @@ jobs:
                   assert isinstance(content["text"], str) and content["text"].strip(), name
               print("Verified guidance for", name)
           print("Verified ten contracts,", len(prompts), "prompt names and four guidance responses.")
+
+          def check_restricted(surface, definitions):
+              if surface == "discovery":
+                  assert set(definitions) == compact, "Review discovery helper membership"
+              else:
+                  assert not set(definitions) & compact, f"{surface} exposes compact helpers"
+              for name, tool in definitions.items():
+                  annotations = tool["annotations"]
+                  assert annotations["readOnlyHint"] is True, f"{surface} exposes a writable tool"
+                  assert annotations["destructiveHint"] is False, f"{surface} exposes a destructive tool"
+                  if surface == "discovery":
+                      schema = tool["inputSchema"]
+                      assert schema["type"] == "object", "Expected an object for discovery inputs"
+                      assert set(schema.get("required", [])) == required[name], "Discovery inputs changed"
+                      assert required[name] <= set(schema["properties"]), "Missing discovery inputs"
+              print(f"Verified read-only annotations for {len(definitions)} tools on {surface}.")
+
+          # These specialist endpoints are separate client contracts. The discovery
+          # endpoint publishes a read-only dispatcher. Check its declaration only.
+          for surface in ("readonly", "markets", "tokens", "portfolio", "discovery"):
+              endpoint = base_url + "/" + surface
+              initialize("bitpont-" + surface)
+              definitions = list_catalog("tools", 500)
+              check_restricted(surface, definitions)
           assert membership_ok and not mismatches and not changed, (
               "Default MCP must match full initialization and all 1,253 tool definitions"
           )
