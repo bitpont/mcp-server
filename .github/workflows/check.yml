@@ -345,7 +345,7 @@ jobs:
           _, tools, _ = catalogue("Compact", 400)
           compact = {"bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"}
           assert set(tools) == compact, "Review compact tool surface"
-          required = {
+          helper_inputs = {
               "bitpont_searchTools": set(),
               "bitpont_getTool": {"name"},
               "bitpont_callTool": {"name", "arguments"},
@@ -354,8 +354,8 @@ jobs:
               assert tool["annotations"]["readOnlyHint"] is (name != "bitpont_callTool"), name
               assert tool["annotations"]["destructiveHint"] is (name == "bitpont_callTool"), name
               schema = tool["inputSchema"]
-              assert schema["type"] == "object" and set(schema.get("required", [])) == required[name], name
-              assert required[name] <= set(schema["properties"]), name
+              assert schema["type"] == "object" and set(schema.get("required", [])) == helper_inputs[name], name
+              assert helper_inputs[name] <= set(schema["properties"]), name
 
           # The only invocation below is schema lookup. Never dispatch the named capability.
           checks = {
@@ -415,8 +415,8 @@ jobs:
                   if surface == "discovery":
                       schema = tool["inputSchema"]
                       assert schema["type"] == "object", "Expected an object for discovery inputs"
-                      assert set(schema.get("required", [])) == required[name], "Discovery inputs changed"
-                      assert required[name] <= set(schema["properties"]), "Missing discovery inputs"
+                      assert set(schema.get("required", [])) == helper_inputs[name], "Discovery inputs changed"
+                      assert helper_inputs[name] <= set(schema["properties"]), "Missing discovery inputs"
               print(f"Verified read-only annotations for {len(definitions)} tools on {surface}.")
 
           # These specialist endpoints are separate client contracts. The discovery
