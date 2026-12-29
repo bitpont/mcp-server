@@ -38,7 +38,7 @@ The hosted profiles are intentionally different. The bare URL `https://www.bitpo
 
 ### First lookup without a wallet
 
-With the bare or adaptive profile, allow just the two inspection tools for this first check. Keep other tools disabled until needed.
+The prompts below use the bare URL. For the separate `/api/v1/mcp/adaptive` endpoint, replace `bitpont_discoverTools` with `bitpont_findTools` in each prompt. Both profiles use `bitpont_getToolSchema`. Allow only the search and schema tools for your profile. Keep the dispatcher and all other tools disabled.
 
 > Use only `bitpont_discoverTools` with `{"q":"spotPairSearch","limit":2}` and `bitpont_getToolSchema` with `{"name":"bitpont_spotPairSearch"}`. Show the network and token input fields, then stop.
 
@@ -46,7 +46,7 @@ This checks the schema without dispatching a request. To see the pair, open [USD
 
 To discover a bridge tool without requesting a transfer, try this separate prompt.
 
-> Use only `bitpont_discoverTools` with `{"q":"bridgeQuote","limit":5}` and `bitpont_getToolSchema` with `{"name":"bitpont_bridgeQuote"}`. Show the name, scope and required fields, then stop.
+> Use only `bitpont_discoverTools` with `{"q":"bridge quote","limit":5}`. If the results include `bitpont_bridgeQuote`, use `bitpont_getToolSchema` with `{"name":"bitpont_bridgeQuote"}`. Show the name, scope and required fields, then stop.
 
 The expected match is `bitpont_bridgeQuote` with scope `quotes:read`. Leave that tool disabled for this exercise. If the client shows only part of the catalog, search its full tool list or use the browser lookup above.
 
@@ -161,7 +161,11 @@ To check a directory entry, compare the [MCP transport reference](https://www.bi
 
 On December 29, 2026 UTC, the bare URL returned 15 entry tools, `?catalog=full` returned 1,253 named tools across 32 pages, `?catalog=compact` returned three helpers and `/api/v1/mcp/adaptive` returned 12 helpers. The bare URL identifies itself as **Bitpont · Adaptive finance**. The full profile uses **Bitpont**. Each provides instructions for its own tool list.
 
-GitHub Actions checks live discovery daily at 08:17 UTC on `main`. Maintainers can also select **Actions → Check hosted MCP documentation → Run workflow** on `main`. The live check connects only to Bitpont.com. It checks the explicit full mode for all 1,253 reviewed names, the bare URL for the exact 15 entry tools, the compact URL for its three helpers and the adaptive endpoint for its 12-tool surface. It verifies that both profiles report the same server name, version, website and capabilities while keeping their own titles and guidance. The check validates schemas, method, scope, public-access and permission hints for read-only contracts, then tests four finance prompts. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
+GitHub Actions checks live discovery daily at 08:17 UTC on `main`. Maintainers can also select **Actions → Check hosted MCP documentation → Run workflow** on `main`. The check connects only to Bitpont.com. It verifies all 1,253 reviewed names across 32 full-mode pages and the exact helper sets for bare, compact and adaptive connections. Bare and full must report the same server name, version, website and capabilities. Each has its own title and guidance.
+
+On the bare and adaptive connections, the check searches for a spot pair lookup, swap route observations and a bridge quote. It records the expected tool’s rank and the client round-trip time for search and schema inspection. These samples include network time. They do not measure server processing time or catalogue-wide search accuracy.
+
+The check verifies method, scope, public access, required inputs and permission hints. For example, `bitpont_swapRouteObservations` describes a public `GET` with scope `discovery:read` and required input `network`. The MCP request to inspect that schema uses HTTP POST. The check also reads four finance prompts by name. It never dispatches a selected operation, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline.
 
 ## Review funding, costs, payments and recovery
 

@@ -202,7 +202,7 @@ jobs:
           }
           print(f"Verified {len(docs)} Markdown files, finance prompt guidance, 7 connection files and 5 installer links offline.")
           PY
-      - name: Test compact client contracts offline
+      - name: Test MCP profiles and discovery offline
         env:
           CHECK_MODE: offline
         shell: bash
@@ -212,6 +212,7 @@ jobs:
           import json
           import subprocess
           import sys
+          import time
 
           base_url = "https://www.bitpont.com/api/v1/mcp"
           endpoint = base_url + "?catalog=full"
@@ -250,13 +251,18 @@ jobs:
           }
 
           def check_contract(name, tool):
-              scope, read_only, required = checks[name]
+              scope = checks[name][0]
               # This is the underlying API method. The MCP schema request itself uses POST.
               method = "GET" if name == "bitpont_swapRouteObservations" else "POST"
               assert tool["name"] == name and tool["local"] is False, name
               assert tool["method"] == method, f"{name}: expected {method}"
               assert tool["scope"] == scope, f"{name}: expected scope {scope}"
               assert tool["publicAccess"] is True, f"{name}: expected public access"
+              check_declaration(name, tool)
+
+          def check_declaration(name, tool):
+              _, read_only, required = checks[name]
+              assert tool["name"] == name, name
               assert tool["annotations"]["readOnlyHint"] is read_only, name
               assert tool["annotations"]["destructiveHint"] is False, name
               schema = tool["inputSchema"]
@@ -416,6 +422,16 @@ jobs:
               "bitpont_getToolPermissions", "bitpont_getToolExamples", "bitpont_getToolStatus",
               "bitpont_compareSwapRoutes", "bitpont_checkPlan", "bitpont_resumeExecution",
           }
+          adaptive_expected = (default_expected - {
+              "bitpont_discoverTools", "bitpont_compareSwapRoutes", "bitpont_checkPlan", "bitpont_resumeExecution",
+          }) | {"bitpont_findTools"}
+
+          def check_helpers(tools, expected):
+              assert tools.keys() == expected, "Review discovery helper membership"
+              for name in expected:
+                  hints = tools[name]["annotations"]
+                  assert hints["readOnlyHint"] is (name != "bitpont_callTool"), name
+                  assert hints["destructiveHint"] is (name == "bitpont_callTool"), name
 
           def check_profiles(full_init, bare_init, bare):
               # Profiles share an implementation, but advertise distinct tools and guidance.
@@ -436,11 +452,7 @@ jobs:
 
               assert shared(full_init) == shared(bare_init), "MCP server metadata or capabilities differ"
               assert full_init["instructions"].strip() != bare_init["instructions"].strip(), "Expected distinct guidance"
-              assert bare.keys() == default_expected, "Review the 15 bare URL entry tools"
-              for name in default_expected:
-                  hints = bare[name]["annotations"]
-                  assert hints["readOnlyHint"] is (name != "bitpont_callTool"), name
-                  assert hints["destructiveHint"] is (name == "bitpont_callTool"), name
+              check_helpers(bare, default_expected)
 
           def test_profiles():
               server = {"name": "bitpont", "version": "fixture", "title": "Bitpont",
@@ -472,13 +484,53 @@ jobs:
                   "readOnlyHint": True, "destructiveHint": False}}))
               print("Verified bare and full MCP profile fixtures.")
 
-          if sys.argv[1] == "offline":
-              test_profiles()
-              test_client_reads()
-              test_specialist_counts()
-              test_restricted_contract()
-              sys.exit(0)
-          assert sys.argv[1] == "live"
+          # Only fixed inspection requests may cross the network. Never dispatch a search result.
+          searches = {
+              "bitpont_spotPairSearch": {"q": "spotPairSearch", "limit": 2},
+              "bitpont_swapRouteObservations": {"q": "swap route observations", "limit": 5},
+              "bitpont_bridgeQuote": {"q": "bridge quote", "limit": 5},
+          }
+          search_helpers = {base_url: "bitpont_discoverTools", base_url + "/adaptive": "bitpont_findTools"}
+
+          def check_request(url, params):
+              assert set(params) == {"name", "arguments"}
+              helper, args = params["name"], params["arguments"]
+              if url == compact_url:
+                  assert helper == "bitpont_getTool" and set(args) == {"name"} and args["name"] in checks
+              elif url in search_helpers and helper == search_helpers[url]:
+                  assert args in searches.values()
+              else:
+                  assert url in search_helpers and helper == "bitpont_getToolSchema"
+                  assert set(args) == {"name"} and args["name"] in searches
+
+          def check_match(name, candidates):
+              names = [item["name"] for item in candidates]
+              assert 0 < len(names) <= searches[name]["limit"], name
+              assert all(isinstance(item, str) and item for item in names) and len(set(names)) == len(names), name
+              assert name in names, f"{name}: missing from top {len(names)}"
+              return names.index(name) + 1
+
+          def check_selection(name, tool):
+              check_contract(name, tool)
+              permissions = tool["permissions"]
+              assert permissions["scope"] == tool["scope"] and permissions["publicAccess"] is True, name
+              assert permissions["local"] is False and permissions["destructive"] is False, name
+              assert permissions["walletRequired"] is False and permissions["access"] == "read-only", name
+
+          def check_discovery(full):
+              helper = search_helpers[endpoint]
+              for i, (name, args) in enumerate(searches.items()):
+                  check_declaration(name, full[name])
+                  start = time.monotonic()
+                  result = rpc("tools/call", {"name": helper, "arguments": args}, 600 + 2*i)
+                  found = time.monotonic()
+                  assert result.get("isError", False) is False, name
+                  rank = check_match(name, result["structuredContent"]["tools"])
+                  schema = rpc("tools/call", {"name": "bitpont_getToolSchema", "arguments": {"name": name}}, 601 + 2*i)
+                  end = time.monotonic()
+                  assert schema.get("isError", False) is False, name
+                  check_selection(name, schema["structuredContent"])
+                  print(f"{helper}: {name} rank {rank}, search {(found-start)*1000:.0f} ms, schema {(end-found)*1000:.0f} ms")
 
           def rpc(method, params, number=None):
               assert method in {"initialize", "notifications/initialized", "tools/list", "tools/call",
@@ -488,9 +540,7 @@ jobs:
               if method == "prompts/get":
                   assert set(params) == {"name"} and params["name"] in finance
               if method == "tools/call":
-                  assert params["name"] == "bitpont_getTool"
-                  assert set(params["arguments"]) == {"name"}
-                  assert params["arguments"]["name"] in checks
+                  check_request(endpoint, params)
               body = {"jsonrpc": "2.0", "method": method, "params": params}
               if number is not None:
                   body["id"] = number
@@ -520,7 +570,7 @@ jobs:
               rpc("notifications/initialized", {})
               return init
 
-          def list_catalog(kind, first_id):
+          def list_catalog(kind, first_id, expected_pages=None):
               assert kind in {"tools", "prompts"}
               items = {}
               params = {}
@@ -535,23 +585,80 @@ jobs:
                   cursor = page.get("nextCursor")
                   if cursor is None:
                       print("Found", len(items), kind, "across", len(seen) + 1, "page(s).")
+                      if expected_pages is not None:
+                          assert len(seen) + 1 == expected_pages, f"Expected {expected_pages} {kind} pages"
                       return items
                   assert isinstance(cursor, str) and cursor and cursor not in seen, "Invalid or repeated cursor"
                   seen.add(cursor)
                   params = {"cursor": cursor}
               raise AssertionError(f"Review {kind} pagination: exceeded 64 pages")
 
-          def catalogue(label, first_id):
+          def catalogue(label, first_id, pages):
               init = initialize()
-              tools = list_catalog("tools", first_id)
+              tools = list_catalog("tools", first_id, pages)
               names = ("\n".join(sorted(tools)) + "\n").encode()
               digest = hashlib.sha256(names).hexdigest()
               print(f"{label}: {len(tools)} distinct tools, names SHA-256 {digest}", flush=True)
               return init, tools, digest
 
+          def test_discovery():
+              from unittest.mock import patch
+
+              def reject(func, *args):
+                  try:
+                      func(*args)
+                  except (AssertionError, KeyError):
+                      return
+                  raise AssertionError(f"{func.__name__} accepted an invalid fixture")
+
+              name = "bitpont_swapRouteObservations"
+              request = {"name": "bitpont_discoverTools", "arguments": searches[name]}
+              schema = {"name": "bitpont_getToolSchema", "arguments": {"name": name}}
+              for url, helper in search_helpers.items():
+                  check_request(url, dict(request, name=helper))
+                  check_request(url, schema)
+                  reject(check_request, url, dict(schema, name="bitpont_callTool"))
+                  reject(check_request, url, dict(request, name=helper, arguments={"q": "other"}))
+              reject(check_request, base_url + "/adaptive", request)
+              reject(check_request, compact_url, schema)
+              reject(check_request, base_url, dict(schema, arguments={"name": "bitpont_tronSignedSubmit"}))
+
+              match = {"name": name}
+              other = {"name": "bitpont_spotPairSearch"}
+              assert check_match(name, [other, match]) == 2
+              for bad in ([], [other], [match, match], [match, {"name": ""}]):
+                  reject(check_match, name, bad)
+              reject(check_match, other["name"], [other, match, {"name": "bitpont_bridgeQuote"}])
+              permissions = {"scope": "discovery:read", "publicAccess": True, "local": False,
+                             "access": "read-only", "walletRequired": False, "destructive": False}
+              route = dict(match, method="GET", scope="discovery:read", publicAccess=True, local=False,
+                           annotations={"readOnlyHint": True, "destructiveHint": False}, permissions=permissions,
+                           inputSchema={"type": "object", "required": ["network"], "properties": {"network": {}}})
+              check_selection(name, route)
+              reject(check_declaration, name, dict(route, annotations={"readOnlyHint": False, "destructiveHint": True}))
+              reject(check_declaration, name, dict(route, inputSchema={"type": "object", "properties": {}}))
+              for invalid in ({"scope": "other:read"}, {"publicAccess": 1}, {"walletRequired": 0},
+                              {"destructive": True}, {"access": "prepare"}, {"local": True}):
+                  reject(check_selection, name, dict(route, permissions={**permissions, **invalid}))
+
+              with patch("__main__.rpc", return_value={"tools": [match]}):
+                  assert list_catalog("tools", 1, 1) == {name: match}
+                  reject(list_catalog, "tools", 1, 32)
+              print("Verified search selection, permission flags, request allowlist and pagination offline.")
+
+          if sys.argv[1] == "offline":
+              test_profiles()
+              test_discovery()
+              test_client_reads()
+              test_specialist_counts()
+              test_restricted_contract()
+              sys.exit(0)
+          assert sys.argv[1] == "live"
+
           expected = "855629648d5b5d97b58d7a167150a627c97ca7cb57a54c7f96f220d9e566249b"
-          init, full, digest = catalogue("Explicit full", 100)
+          init, full, digest = catalogue("Explicit full", 100, 32)
           assert len(full) == 1253 and digest == expected, "Review full catalogue membership"
+          assert all(tool["inputSchema"]["type"] == "object" for tool in full.values())
           for name in ("bitpont_findTools", "bitpont_describeTool", "bitpont_spotPairSearch",
                        "bitpont_bridgeRouteSearch", "bitpont_earnOfferingSearch"):
               assert full[name]["annotations"]["readOnlyHint"] is True, name
@@ -561,11 +668,13 @@ jobs:
           assert submit["annotations"]["destructiveHint"] is True
 
           endpoint = base_url
-          default_init, default, _ = catalogue("Bare URL", 300)
+          default_init, default, _ = catalogue("Bare URL", 300, 1)
+          check_profiles(init, default_init, default)
+          check_discovery(full)
 
           # Dispatcher schema lookups belong only to the explicitly selected compact mode.
           endpoint = compact_url
-          _, tools, _ = catalogue("Compact", 400)
+          _, tools, _ = catalogue("Compact", 400, 1)
           assert set(tools) == compact, "Review compact tool surface"
           for name, tool in tools.items():
               assert tool["annotations"]["readOnlyHint"] is (name != "bitpont_callTool"), name
@@ -607,8 +716,10 @@ jobs:
               check_specialist(surface, definitions)
               if surface in restricted:
                   check_restricted(surface, definitions)
+              if surface == "adaptive":
+                  check_helpers(definitions, adaptive_expected)
+                  check_discovery(full)
               print(f"Verified {count} tool definitions on {surface}.")
-          check_profiles(init, default_init, default)
           print("Verified the 15 bare URL entry tools and both MCP profiles.")
           PY
 
