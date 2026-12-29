@@ -409,7 +409,71 @@ jobs:
               print("Verified 27 restricted discovery cases against offline fixtures.")
 
 
+          default_expected = {
+              "bitpont_discoverTools", "bitpont_getToolSchema", "bitpont_getToolSchemas",
+              "bitpont_listCapabilities", "bitpont_resolveIntent", "bitpont_getWorkflow",
+              "bitpont_validateArguments", "bitpont_callTool", "bitpont_simulateTool",
+              "bitpont_getToolPermissions", "bitpont_getToolExamples", "bitpont_getToolStatus",
+              "bitpont_compareSwapRoutes", "bitpont_checkPlan", "bitpont_resumeExecution",
+          }
+
+          def check_profiles(full_init, bare_init, bare):
+              # Profiles share an implementation, but advertise distinct tools and guidance.
+              for info, title in ((full_init, "Bitpont"), (bare_init, "Bitpont · Adaptive finance")):
+                  server = info["serverInfo"]
+                  assert info["protocolVersion"] == version and server["name"] == "bitpont"
+                  assert server["title"] == title, "Review MCP profile title"
+                  assert server["websiteUrl"] == "https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/"
+                  assert isinstance(server["version"], str) and server["version"].strip()
+                  assert isinstance(info.get("instructions"), str) and info["instructions"].strip()
+                  for key in ("tools", "prompts", "resources"):
+                      assert isinstance(info["capabilities"][key], dict), key
+
+              # Compare JSON strictly so that numeric 0 cannot replace false.
+              def shared(info):
+                  server = {k: v for k, v in info["serverInfo"].items() if k != "title"}
+                  return json.dumps([server, info["capabilities"]], sort_keys=True, allow_nan=False)
+
+              assert shared(full_init) == shared(bare_init), "MCP server metadata or capabilities differ"
+              assert full_init["instructions"].strip() != bare_init["instructions"].strip(), "Expected distinct guidance"
+              assert bare.keys() == default_expected, "Review the 15 bare URL entry tools"
+              for name in default_expected:
+                  hints = bare[name]["annotations"]
+                  assert hints["readOnlyHint"] is (name != "bitpont_callTool"), name
+                  assert hints["destructiveHint"] is (name == "bitpont_callTool"), name
+
+          def test_profiles():
+              server = {"name": "bitpont", "version": "fixture", "title": "Bitpont",
+                        "websiteUrl": "https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/"}
+              caps = {"tools": {"listChanged": False}, "prompts": {}, "resources": {}}
+              full = {"protocolVersion": version, "serverInfo": server, "capabilities": caps, "instructions": "Full"}
+              entry = dict(full, serverInfo=dict(server, title="Bitpont · Adaptive finance"), instructions="Discover")
+              tools = {name: {"annotations": {"readOnlyHint": name != "bitpont_callTool",
+                                               "destructiveHint": name == "bitpont_callTool"}}
+                       for name in default_expected}
+              assert len(tools) == 15
+              check_profiles(full, entry, tools)
+
+              def reject(info=entry, definitions=tools):
+                  try:
+                      check_profiles(full, info, definitions)
+                  except (AssertionError, KeyError):
+                      return
+                  raise AssertionError("Accepted an invalid MCP profile")
+
+              reject(full)
+              reject(dict(entry, instructions=" "))
+              reject(dict(entry, instructions=full["instructions"]))
+              reject(dict(entry, serverInfo=dict(entry["serverInfo"], version="other")))
+              reject(dict(entry, capabilities=dict(caps, tools={"listChanged": 0})))
+              reject(definitions={name: tool for name, tool in tools.items() if name != "bitpont_resumeExecution"})
+              reject(definitions=dict(tools, unexpected={}))
+              reject(definitions=dict(tools, bitpont_callTool={"annotations": {
+                  "readOnlyHint": True, "destructiveHint": False}}))
+              print("Verified bare and full MCP profile fixtures.")
+
           if sys.argv[1] == "offline":
+              test_profiles()
               test_client_reads()
               test_specialist_counts()
               test_restricted_contract()
@@ -496,28 +560,8 @@ jobs:
           assert submit["annotations"]["readOnlyHint"] is False
           assert submit["annotations"]["destructiveHint"] is True
 
-          # Compare parsed JSON without depending on key order. Python equality
-          # alone would treat a numeric 1 as a valid true permission hint.
-          def canonical(value):
-              return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
-
           endpoint = base_url
-          default_init, default, default_digest = catalogue("Bare URL", 300)
-          membership_ok = default_digest == expected and default.keys() == full.keys()
-          if not membership_ok:
-              missing = len(full.keys() - default.keys())
-              extra = len(default.keys() - full.keys())
-              print(f"::error::Bare URL lists {len(default)} tools. Expected 1,253. Missing {missing}, extra {extra}.")
-          # Report fixed labels and counts only. Avoid writing remote text into workflow commands.
-          fields = ("serverInfo", "capabilities", "instructions")
-          mismatches = [field for field in fields
-                        if canonical(default_init.get(field)) != canonical(init.get(field))]
-          if mismatches:
-              print("::error::Bare URL initialization differs from full in " + ", ".join(mismatches))
-          changed = sum(canonical(default[name]) != canonical(full[name])
-                        for name in full.keys() & default.keys())
-          if changed:
-              print(f"::error::Bare URL differs from full in {changed} shared tool definitions.")
+          default_init, default, _ = catalogue("Bare URL", 300)
 
           # Dispatcher schema lookups belong only to the explicitly selected compact mode.
           endpoint = compact_url
@@ -564,9 +608,8 @@ jobs:
               if surface in restricted:
                   check_restricted(surface, definitions)
               print(f"Verified {count} tool definitions on {surface}.")
-          assert membership_ok and not mismatches and not changed, (
-              "Default MCP must match full initialization and all 1,253 tool definitions"
-          )
+          check_profiles(init, default_init, default)
+          print("Verified the 15 bare URL entry tools and both MCP profiles.")
           PY
 
   live-contracts:

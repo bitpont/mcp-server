@@ -32,25 +32,27 @@ https://www.bitpont.com/api/v1/mcp?catalog=full
 
 Edit an existing Bitpont connection in place to avoid registering it twice. The full catalogue spans 32 pages. Follow every `nextCursor` as `params.cursor` until it disappears. A client may display fewer tools. Keep `?catalog=full` to request named tools explicitly even if the default changes. See [endpoint permissions](https://www.bitpont.com/developers/mcp-endpoints/) for read-only access. For public discovery, choose **None** for authentication and leave headers empty. Bitpont receives the requests you allow. Your client or model provider may process tool results and charge for usage. Leave credentials, account data and wallet details out of prompts and settings.
 
+The hosted profiles are intentionally different. The bare URL `https://www.bitpont.com/api/v1/mcp` exposes 15 discovery, validation and execution-planning entry tools. The explicit `?catalog=full` profile exposes all 1,253 named operations across 32 pages. The explicit `?catalog=compact` profile exposes three helpers (`bitpont_searchTools`, `bitpont_getTool`, `bitpont_callTool`). The separate `/api/v1/mcp/adaptive` profile exposes 12 adaptive discovery and routing helpers. A smaller profile changes the advertised surface, not the underlying permissions. Keep named tool approvals enabled and inspect the exact schema before allowing a call.
+
 **Moving from an older setup?** If your client starts a Bitpont process, review and disable that entry before switching to Streamable HTTP. Do not copy environment variables, keys, wallet modules or approval rules into the new connection. This setup does not migrate saved workspaces or signing permissions. If your client cannot use a remote server, [try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try).
 
 ### First lookup without a wallet
 
-With the full catalogue, allow just the two inspection tools for this first check. Keep other tools disabled until needed.
+With the bare or adaptive profile, allow just the two inspection tools for this first check. Keep other tools disabled until needed.
 
-> Use only `bitpont_findTools` with `{"q":"spotPairSearch","limit":2}` and `bitpont_describeTool` with `{"tool":"spotPairSearch"}`. Show the network and token input fields, then stop.
+> Use only `bitpont_discoverTools` with `{"q":"spotPairSearch","limit":2}` and `bitpont_getToolSchema` with `{"name":"bitpont_spotPairSearch"}`. Show the network and token input fields, then stop.
 
 This checks the schema without dispatching a request. To see the pair, open [USDC → ETH on Base](https://www.bitpont.com/swap/base/usdc/eth/) or use the [read-only lookup](#try-a-read-only-request) below.
 
 To discover a bridge tool without requesting a transfer, try this separate prompt.
 
-> Use only `bitpont_findTools` with `{"q":"bridgeQuote","limit":5}` and `bitpont_describeTool` with `{"tool":"bridgeQuote"}`. Show the name, scope and required fields, then stop.
+> Use only `bitpont_discoverTools` with `{"q":"bridgeQuote","limit":5}` and `bitpont_getToolSchema` with `{"name":"bitpont_bridgeQuote"}`. Show the name, scope and required fields, then stop.
 
 The expected match is `bitpont_bridgeQuote` with scope `quotes:read`. Leave that tool disabled for this exercise. If the client shows only part of the catalog, search its full tool list or use the browser lookup above.
 
 ### Choose the permissions you need
 
-Full mode exposes individual operations. Inspect them with `bitpont_describeTool` and approve each requested operation separately. If a guide or client uses the three helpers below, select the explicit compact URL `https://www.bitpont.com/api/v1/mcp?catalog=compact` instead. For discovery, allow only the first two helpers. A smaller list alone does not restrict permissions.
+Full mode exposes individual operations. Find them with `bitpont_findTools`, inspect them with `bitpont_describeTool` and approve each requested operation separately. If a guide or client uses the three compact helpers below, select the explicit compact URL `https://www.bitpont.com/api/v1/mcp?catalog=compact` instead. For discovery, allow only the first two helpers. A smaller list alone does not restrict permissions.
 
 | Tool | Purpose | Suggested access |
 | --- | --- | --- |
@@ -64,9 +66,9 @@ Tool filters apply in the client. A connection to the hosted service can expose 
 
 Check that the server is named `bitpont` and points to `https://www.bitpont.com/api/v1/mcp?catalog=full` before you confirm. Keep individual tool approvals enabled. If the editor does not open, use its project settings below.
 
-In Replit, choose a **personal MCP server**. A saved connection makes tools available to Agent across your projects. Bitpont receives the arguments you send. Review each call to `bitpont_callTool` because it can change state. Start with a search only.
+In Replit, choose a **personal MCP server**. A saved connection makes tools available to Agent across your projects. Bitpont receives the arguments you send. Keep operations that can change state disabled. Start with a search only.
 
-> Use only the available discovery tool (`bitpont_findTools` or `bitpont_searchTools`) to search for `bridgeQuote`. Show the matching name and stop before requesting a quote.
+> Use only `bitpont_findTools` to search for `bridgeQuote`. Show the matching name and stop before requesting a quote.
 
 ### Try a read-only request
 
@@ -79,7 +81,7 @@ Check the network and token addresses in `data.items`. The `path` field should o
 <details>
 <summary>Check the exact arguments for the Base lookup</summary>
 
-If your client lists `bitpont_spotPairSearch` directly, pass only the inner `arguments` object to it. Otherwise, use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, approve only the following arguments after verifying that the capability is public, read-only and non-destructive.
+If your client lists `bitpont_spotPairSearch` directly, pass only the inner `arguments` object to it. In compact mode, use `bitpont_searchTools` to find the tool and `bitpont_getTool` to inspect `bitpont_spotPairSearch`. Keep approval enabled for `bitpont_callTool`, which can also perform other actions. For this lookup, approve only the following arguments after verifying that the capability is public, read-only and non-destructive.
 
 ```json
 {
@@ -97,7 +99,7 @@ If your client lists `bitpont_spotPairSearch` directly, pass only the inner `arg
 
 ## Compare USDC on Bitpont Earn
 
-Open [Aave USDC on Base](https://www.bitpont.com/earn/base/aave/usdc/) and [Aave USDC on Ethereum](https://www.bitpont.com/earn/ethereum/aave/usdc/). To compare the markets from the same chat, try this prompt with the hosted connection.
+Open [Aave USDC on Base](https://www.bitpont.com/earn/base/aave/usdc/) and [Aave USDC on Ethereum](https://www.bitpont.com/earn/ethereum/aave/usdc/). To compare the markets from the same chat, try this prompt with the full connection.
 
 > Use Bitpont’s `bitpont_describeTool` to inspect `bitpont_read_aave_reserve`. If it is public and read-only, request approval to read it once with `network` set to `base` and once with `ethereum`. Show the USDC contract, supply APY and observation time for each. Skip comparisons if a result is stale, incomplete or unavailable, or a reserve is inactive, frozen or paused. Stop before any wallet action.
 
@@ -105,7 +107,7 @@ Check `data.asset`, `data.apy` and `observedAt` in the [Base JSON](https://www.b
 
 ## Try a market check
 
-**Market data** · Inspect each capability with `bitpont_describeTool`. For a public GET, verify `discovery:read` and `readOnlyHint: true` before allowing that specific lookup.
+**Market data** · In full mode, inspect each capability with `bitpont_describeTool`. For a public GET, verify `discovery:read` and `readOnlyHint: true` before allowing that specific lookup.
 
 - [BTC perpetuals](https://www.bitpont.com/perps/hyperliquid/btc/) — Ask `bitpont_read_hyperliquid_snapshot` for `kind` of `perp` and `market` of `perp:0`. Check BTC/USD and the observation time. Stop if the snapshot is stale.
 
@@ -142,7 +144,7 @@ For a proposed workflow, [validate the inputs](https://www.bitpont.com/help/ai-a
 
 For an existing execution, return to its original workspace. [Open Trade receipt](https://www.bitpont.com/portfolio/activity/#portfolioSwapReceipt), enter the execution ID and choose **Check receipt**. If the ID is missing, [recover the original operation](https://www.bitpont.com/developers/agent-recovery/#next-action) before trying again.
 
-| Evidence | Inspect with `bitpont_describeTool` | What to compare |
+| Evidence | In full mode, inspect with `bitpont_describeTool` | What to compare |
 | --- | --- | --- |
 | Execution record | `bitpont_tradeReceipt` | The original execution ID and the venue, output, delivery and fee states. |
 | [Jupiter or fee-bearing KyberSwap](https://www.bitpont.com/help/ai-agents/verified-swap-receipts/) | `bitpont_swapReceipt` | Match wallet, network, token and transaction. Compare attributable `actualOutput` with `minimumOutput` in the same base units. |
@@ -153,13 +155,13 @@ Discovering a schema never proves settlement. Use a trusted client and approve e
 
 ### Check the live connection
 
-Start with the [Bitpont connection guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). Use `bitpont_findTools` to find `swapIntegration` and inspect the match with `bitpont_describeTool`. Some operations, including swap and bridge quotes, are callable directly. A discovery-only connection must filter out direct operations as well as the dispatcher.
+Start with the [Bitpont connection guide](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/). In full mode, use `bitpont_findTools` to find `swapIntegration` and inspect the match with `bitpont_describeTool`. Some operations, including swap and bridge quotes, are callable directly. A discovery-only connection must filter out direct operations as well as the dispatcher.
 
 To check a directory entry, compare the [MCP transport reference](https://www.bitpont.com/developers/api-reference/#operation-mcp-transport) with the [official registry record](https://registry.modelcontextprotocol.io/v0.1/servers/com.bitpont%2Fmcp/versions/latest). The [Glama connector](https://glama.ai/mcp/connectors/com.bitpont/mcp) describes the remote service. The [Glama server listing](https://glama.ai/mcp/servers/bitpont/mcp-server) tracks the GitHub project. Use the remote URL above in your client and review permissions there.
 
-On December 27, 2026 (Pacific time), the bare URL and `?catalog=full` returned the same 1,253 tool definitions across 32 pages each. The compact URL returned three helpers.
+On December 29, 2026 UTC, the bare URL returned 15 entry tools, `?catalog=full` returned 1,253 named tools across 32 pages, `?catalog=compact` returned three helpers and `/api/v1/mcp/adaptive` returned 12 helpers. The bare URL identifies itself as **Bitpont · Adaptive finance**. The full profile uses **Bitpont**. Each provides instructions for its own tool list.
 
-GitHub Actions checks live discovery daily at 08:17 UTC on `main`. Maintainers can also select **Actions → Check hosted MCP documentation → Run workflow** on `main`. The live check connects only to Bitpont.com. It checks the bare URL and full mode against the same 1,253 reviewed names. Both connections must also agree on server information, capabilities, instructions and every tool definition, including schemas and permission hints. If the two catalogues differ, the check reports the differences, tests the three compact helpers, ten public schemas and four finance prompts, then fails. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
+GitHub Actions checks live discovery daily at 08:17 UTC on `main`. Maintainers can also select **Actions → Check hosted MCP documentation → Run workflow** on `main`. The live check connects only to Bitpont.com. It checks the explicit full mode for all 1,253 reviewed names, the bare URL for the exact 15 entry tools, the compact URL for its three helpers and the adaptive endpoint for its 12-tool surface. It verifies that both profiles report the same server name, version, website and capabilities while keeping their own titles and guidance. The check validates schemas, method, scope, public-access and permission hints for read-only contracts, then tests four finance prompts. Each `prompts/get` request sends only a name and checks that Bitpont returns text. It never dispatches a capability, requests a quote or sends a wallet or execution ID. Push and pull request checks stay offline. A failed check calls for review of the connection or schema before relying on the examples.
 
 ## Review funding, costs, payments and recovery
 
@@ -344,7 +346,7 @@ Look for `quotes:read` and six inputs, `sourceChain`, `from`, `destinationChain`
 
 ## More examples
 
-When using an existing SDK client, set the remote Streamable HTTP URL to `https://www.bitpont.com/api/v1/mcp?catalog=full`. Inspect the named capability with `bitpont_describeTool`. Continue only if it is public, read-only and non-destructive. Review each `bitpont_callTool` request separately. Check observation times and reject incomplete or stale results.
+When using an existing SDK client, set the remote Streamable HTTP URL to `https://www.bitpont.com/api/v1/mcp?catalog=full`. Inspect the named capability with `bitpont_describeTool`. Continue only if it is public, read-only and non-destructive. Review each requested operation separately. Check observation times and reject incomplete or stale results.
 
 ### Compare Aave USDC reserves with the Vercel AI SDK
 
