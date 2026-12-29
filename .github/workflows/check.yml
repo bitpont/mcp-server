@@ -501,23 +501,34 @@ jobs:
           def canonical(value):
               return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
 
+          # The bare endpoint intentionally exposes a lightweight entry surface.
+          # Named capabilities remain available through the explicit full catalogue.
+          default_expected = {
+              "bitpont_discoverTools", "bitpont_getToolSchema", "bitpont_getToolSchemas",
+              "bitpont_listCapabilities", "bitpont_resolveIntent", "bitpont_getWorkflow",
+              "bitpont_validateArguments", "bitpont_callTool", "bitpont_simulateTool",
+              "bitpont_getToolPermissions", "bitpont_getToolExamples", "bitpont_getToolStatus",
+              "bitpont_compareSwapRoutes", "bitpont_checkPlan", "bitpont_resumeExecution",
+          }
           endpoint = base_url
           default_init, default, default_digest = catalogue("Bare URL", 300)
-          membership_ok = default_digest == expected and default.keys() == full.keys()
-          if not membership_ok:
-              missing = len(full.keys() - default.keys())
-              extra = len(default.keys() - full.keys())
-              print(f"::error::Bare URL lists {len(default)} tools. Expected 1,253. Missing {missing}, extra {extra}.")
-          # Report fixed labels and counts only. Avoid writing remote text into workflow commands.
+          default_ok = set(default) == default_expected and len(default) == 15
+          if not default_ok:
+              missing = len(default_expected - default.keys())
+              extra = len(default.keys() - default_expected)
+              print(f"::error::Bare URL lists {len(default)} tools. Expected the 15 entry tools. Missing {missing}, extra {extra}.")
+          for name, tool in default.items():
+              read_only = name != "bitpont_callTool"
+              destructive = name == "bitpont_callTool"
+              assert tool["annotations"]["readOnlyHint"] is read_only, name
+              assert tool["annotations"]["destructiveHint"] is destructive, name
+          # Initialization metadata must stay consistent across the explicit and
+          # lightweight profiles, while their tool lists are intentionally different.
           fields = ("serverInfo", "capabilities", "instructions")
           mismatches = [field for field in fields
                         if canonical(default_init.get(field)) != canonical(init.get(field))]
           if mismatches:
               print("::error::Bare URL initialization differs from full in " + ", ".join(mismatches))
-          changed = sum(canonical(default[name]) != canonical(full[name])
-                        for name in full.keys() & default.keys())
-          if changed:
-              print(f"::error::Bare URL differs from full in {changed} shared tool definitions.")
 
           # Dispatcher schema lookups belong only to the explicitly selected compact mode.
           endpoint = compact_url
@@ -564,8 +575,8 @@ jobs:
               if surface in restricted:
                   check_restricted(surface, definitions)
               print(f"Verified {count} tool definitions on {surface}.")
-          assert membership_ok and not mismatches and not changed, (
-              "Default MCP must match full initialization and all 1,253 tool definitions"
+          assert membership_ok and default_ok and not mismatches, (
+              "MCP profiles must preserve the 1,253-tool full catalogue and the 15-tool bare entry surface"
           )
           PY
 
