@@ -339,9 +339,71 @@ jobs:
                       raise AssertionError(f"{surface}: accepted a missing or malformed schema")
               print("Verified count and input schema fixtures for all 12 specialist endpoints.")
 
+          compact = {"bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"}
+          helper_inputs = {
+              "bitpont_searchTools": set(),
+              "bitpont_getTool": {"name"},
+              "bitpont_callTool": {"name", "arguments"},
+          }
+
+          def check_restricted(surface, definitions):
+              if surface == "discovery":
+                  assert set(definitions) == compact, "Review discovery helper membership"
+              else:
+                  assert not set(definitions) & compact, f"{surface} exposes compact helpers"
+              for name, tool in definitions.items():
+                  annotations = tool["annotations"]
+                  assert annotations["readOnlyHint"] is True, f"{surface} exposes a writable tool"
+                  assert annotations["destructiveHint"] is False, f"{surface} exposes a destructive tool"
+                  if surface == "discovery":
+                      schema = tool["inputSchema"]
+                      assert schema["type"] == "object", "Expected an object for discovery inputs"
+                      assert set(schema.get("required", [])) == helper_inputs[name], "Discovery inputs changed"
+                      assert helper_inputs[name] <= set(schema["properties"]), "Missing discovery inputs"
+              print(f"Verified read-only annotations for {len(definitions)} tools on {surface}.")
+
+          def test_restricted_contract():
+              def declaration(name, required=(), read_only=True, destructive=False):
+                  return {
+                      "name": name,
+                      "annotations": {"readOnlyHint": read_only, "destructiveHint": destructive},
+                      "inputSchema": {"type": "object", "required": sorted(required),
+                                      "properties": {field: {} for field in required}},
+                  }
+
+              def reject(surface, definitions):
+                  try:
+                      check_restricted(surface, definitions)
+                  except (AssertionError, KeyError):
+                      return
+                  raise AssertionError(f"{surface}: accepted a permission or discovery regression")
+
+              lookup = declaration("fixture_read")
+              for surface in sorted(restricted - {"discovery"}):
+                  check_restricted(surface, {"fixture_read": lookup})
+                  reject(surface, {"bitpont_getTool": lookup})
+                  for read_only, destructive in ((False, False), (True, True), (1, 0)):
+                      reject(surface, {"fixture_read": declaration(
+                          "fixture_read", read_only=read_only, destructive=destructive)})
+
+              discovery = {name: declaration(name, required) for name, required in helper_inputs.items()}
+              check_restricted("discovery", discovery)
+              reject("discovery", {name: tool for name, tool in discovery.items() if name != "bitpont_getTool"})
+              reject("discovery", {**discovery, "unexpected": lookup})
+              reject("discovery", {**discovery, "bitpont_callTool":
+                                    declaration("bitpont_callTool", {"name", "arguments"}, destructive=True)})
+              reject("discovery", {**discovery, "bitpont_callTool":
+                                    declaration("bitpont_callTool", {"name", "arguments"}, read_only=False)})
+              reject("discovery", {**discovery, "bitpont_getTool": declaration("bitpont_getTool")})
+              reject("discovery", {**discovery, "bitpont_getTool":
+                                    declaration("bitpont_getTool", {"name", "unexpected"})})
+              print("Verified 27 restricted discovery cases against offline fixtures.")
+
+
           if sys.argv[1] == "offline":
               test_client_reads()
               test_specialist_counts()
+              test_restricted_contract()
               sys.exit(0)
           assert sys.argv[1] == "live"
 
@@ -451,13 +513,7 @@ jobs:
           # Dispatcher schema lookups belong only to the explicitly selected compact mode.
           endpoint = compact_url
           _, tools, _ = catalogue("Compact", 400)
-          compact = {"bitpont_searchTools", "bitpont_getTool", "bitpont_callTool"}
           assert set(tools) == compact, "Review compact tool surface"
-          helper_inputs = {
-              "bitpont_searchTools": set(),
-              "bitpont_getTool": {"name"},
-              "bitpont_callTool": {"name", "arguments"},
-          }
           for name, tool in tools.items():
               assert tool["annotations"]["readOnlyHint"] is (name != "bitpont_callTool"), name
               assert tool["annotations"]["destructiveHint"] is (name == "bitpont_callTool"), name
@@ -488,22 +544,6 @@ jobs:
                   assert isinstance(content["text"], str) and content["text"].strip(), name
               print("Verified guidance for", name)
           print("Verified", len(checks), "contracts,", len(prompts), "prompt names and four guidance responses.")
-
-          def check_restricted(surface, definitions):
-              if surface == "discovery":
-                  assert set(definitions) == compact, "Review discovery helper membership"
-              else:
-                  assert not set(definitions) & compact, f"{surface} exposes compact helpers"
-              for name, tool in definitions.items():
-                  annotations = tool["annotations"]
-                  assert annotations["readOnlyHint"] is True, f"{surface} exposes a writable tool"
-                  assert annotations["destructiveHint"] is False, f"{surface} exposes a destructive tool"
-                  if surface == "discovery":
-                      schema = tool["inputSchema"]
-                      assert schema["type"] == "object", "Expected an object for discovery inputs"
-                      assert set(schema.get("required", [])) == helper_inputs[name], "Discovery inputs changed"
-                      assert helper_inputs[name] <= set(schema["properties"]), "Missing discovery inputs"
-              print(f"Verified read-only annotations for {len(definitions)} tools on {surface}.")
 
           # These specialist endpoints are separate client contracts. The discovery
           # endpoint publishes a read-only dispatcher. Check its declaration only.
