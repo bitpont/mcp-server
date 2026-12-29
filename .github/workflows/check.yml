@@ -251,8 +251,12 @@ jobs:
 
           def check_contract(name, tool):
               scope, read_only, required = checks[name]
+              # This is the underlying API method. The MCP schema request itself uses POST.
+              method = "GET" if name == "bitpont_swapRouteObservations" else "POST"
               assert tool["name"] == name and tool["local"] is False, name
-              assert tool["method"] == "POST" and tool["scope"] == scope and tool["publicAccess"] is True, name
+              assert tool["method"] == method, f"{name}: expected {method}"
+              assert tool["scope"] == scope, f"{name}: expected scope {scope}"
+              assert tool["publicAccess"] is True, f"{name}: expected public access"
               assert tool["annotations"]["readOnlyHint"] is read_only, name
               assert tool["annotations"]["destructiveHint"] is False, name
               schema = tool["inputSchema"]
@@ -278,9 +282,12 @@ jobs:
                         "oneOf": alternatives}
               route = {"type": "object", "properties": {"network": {}}, "required": ["network"]}
               hints = {"readOnlyHint": True, "destructiveHint": False}
-              common = {"publicAccess": True, "local": False, "method": "POST", "annotations": hints}
-              for name, scope, schema in [(recovery, "positions:read", ticket), (routes, "discovery:read", route)]:
-                  tool = dict(common, name=name, scope=scope, inputSchema=schema)
+              common = {"publicAccess": True, "local": False, "annotations": hints}
+              for name, method, scope, schema in [
+                  (recovery, "POST", "positions:read", ticket),
+                  (routes, "GET", "discovery:read", route),
+              ]:
+                  tool = dict(common, name=name, method=method, scope=scope, inputSchema=schema)
                   check_contract(name, tool)
                   def reject(**patch):
                       try:
@@ -289,7 +296,9 @@ jobs:
                           return
                       raise AssertionError(f"Accepted an incompatible schema for {name}")
 
+                  reject(method="GET" if method == "POST" else "POST")
                   reject(scope="other:read")
+                  reject(publicAccess=1)
                   reject(annotations=dict(hints, readOnlyHint=False))
                   reject(annotations=dict(hints, destructiveHint=True))
                   reject(publicAccess=False)
