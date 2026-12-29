@@ -7,10 +7,14 @@
 | Start with | Receive | Open the market |
 | --- | --- | --- |
 | SOL on Solana | USDC on Solana | [Swap SOL for USDC](https://www.bitpont.com/swap/sol/usdc/?utm_source=github&utm_medium=repository&utm_campaign=swap&utm_content=mcp_server#swap-workspace) |
+| ETH on Base | USDC on Base | [Swap ETH for USDC](https://www.bitpont.com/swap/base/eth/usdc/?utm_source=github&utm_medium=repository&utm_campaign=swap&utm_content=mcp_server#swap-workspace) |
 | SOL on Solana | USDC on Base | [Bridge SOL to USDC](https://www.bitpont.com/bridge/solana/sol/base/usdc/?utm_source=github&utm_medium=repository&utm_campaign=sol_to_base&utm_content=mcp_server#bridgeTicket) |
+| USDC on Solana | USDC on Base | [Bridge USDC from Solana](https://www.bitpont.com/bridge/solana/usdc/base/usdc/?utm_source=github&utm_medium=repository&utm_campaign=usdc_to_base&utm_content=mcp_server#bridgeTicket) |
 | USDC on Ethereum | USDC on Base | [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/?utm_source=github&utm_medium=repository&utm_campaign=usdc_to_base&utm_content=mcp_server#bridgeTicket) |
 
-Enter the amount on Bitpont. Confirm the destination network, minimum received and [fees](https://www.bitpont.com/fees/). You can use these links even if your client only allows tool discovery.
+**Funding a Base address?** A swap delivers USDC to the connected wallet. A different receiving address requires a separate transfer. For a bridge, check the full recipient address on Base. Compare the quoted minimum with the amount you need and review [fees](https://www.bitpont.com/fees/) before approving.
+
+Enter the amount on Bitpont. You can open these markets even if your client only allows tool discovery.
 
 [Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Compare Earn markets](https://www.bitpont.com/earn/explore/) · [API reference](https://www.bitpont.com/developers/api-reference/)
 
