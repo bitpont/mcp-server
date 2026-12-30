@@ -446,6 +446,7 @@ jobs:
                   assert isinstance(info.get("instructions"), str) and info["instructions"].strip()
                   for key in ("tools", "prompts", "resources"):
                       assert isinstance(info["capabilities"][key], dict), key
+                  assert info["capabilities"]["tools"].get("listChanged") is False, "Review tools capability"
 
               # Compact/default guidance is intentionally distinct from full-mode guidance.
               assert full_init["instructions"].strip() != bare_init["instructions"].strip(), "Expected distinct guidance"
