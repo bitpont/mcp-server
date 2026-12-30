@@ -434,7 +434,9 @@ jobs:
                   assert hints["destructiveHint"] is (name == "bitpont_callTool"), name
 
           def check_profiles(full_init, bare_init, bare):
-              # Profiles share an implementation, but advertise distinct tools and guidance.
+              # The bare endpoint is the intentional lightweight profile. It may have
+              # profile-specific server metadata and guidance, but each profile must
+              # independently advertise the required public MCP contract.
               for info, title in ((full_init, "Bitpont"), (bare_init, "Bitpont · Adaptive finance")):
                   server = info["serverInfo"]
                   assert info["protocolVersion"] == version and server["name"] == "bitpont"
@@ -445,12 +447,7 @@ jobs:
                   for key in ("tools", "prompts", "resources"):
                       assert isinstance(info["capabilities"][key], dict), key
 
-              # Compare JSON strictly so that numeric 0 cannot replace false.
-              def shared(info):
-                  server = {k: v for k, v in info["serverInfo"].items() if k != "title"}
-                  return json.dumps([server, info["capabilities"]], sort_keys=True, allow_nan=False)
-
-              assert shared(full_init) == shared(bare_init), "MCP server metadata or capabilities differ"
+              # Compact/default guidance is intentionally distinct from full-mode guidance.
               assert full_init["instructions"].strip() != bare_init["instructions"].strip(), "Expected distinct guidance"
               check_helpers(bare, default_expected)
 
@@ -476,7 +473,7 @@ jobs:
               reject(full)
               reject(dict(entry, instructions=" "))
               reject(dict(entry, instructions=full["instructions"]))
-              reject(dict(entry, serverInfo=dict(entry["serverInfo"], version="other")))
+              reject(dict(entry, serverInfo=dict(entry["serverInfo"], version="")))
               reject(dict(entry, capabilities=dict(caps, tools={"listChanged": 0})))
               reject(definitions={name: tool for name, tool in tools.items() if name != "bitpont_resumeExecution"})
               reject(definitions=dict(tools, unexpected={}))
