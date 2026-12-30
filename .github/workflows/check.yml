@@ -568,13 +568,17 @@ jobs:
               rpc("notifications/initialized", {})
               return init
 
-          def list_catalog(kind, first_id, expected_pages=None):
+          def list_catalog(kind, first_id, expected_pages=None, label=None):
               assert kind in {"tools", "prompts"}
               items = {}
               params = {}
               seen = set()
               for page_id in range(first_id, first_id + 64):
-                  page = rpc(kind + "/list", params, page_id)
+                  try:
+                      page = rpc(kind + "/list", params, page_id)
+                  except AssertionError as error:
+                      scope = f" on {label}" if label else ""
+                      raise AssertionError(f"{kind}/list{scope}: {error}") from error
                   assert isinstance(page[kind], list) and page[kind], f"Empty {kind} page"
                   for item in page[kind]:
                       name = item["name"]
@@ -710,7 +714,7 @@ jobs:
           for surface, count in specialist_counts.items():
               endpoint = base_url + "/" + surface
               initialize("bitpont-" + surface)
-              definitions = list_catalog("tools", 500)
+              definitions = list_catalog("tools", 500, label=surface)
               check_specialist(surface, definitions)
               if surface in restricted:
                   check_restricted(surface, definitions)
