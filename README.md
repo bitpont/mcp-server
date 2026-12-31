@@ -24,6 +24,12 @@ Enter the amount on Bitpont. You can open these markets even if your client only
 
 ## Connect to the hosted server
 
+Start with `https://www.bitpont.com/api/v1/mcp` over **Streamable HTTP** for discovery. If your client cannot load the specialist Earn catalogue, you can still look up the public search tool with this connection. Try this prompt.
+
+> Use `bitpont_discoverTools` with `{"q":"earn offering search","limit":5}`. Find `bitpont_earnOfferingSearch`, then use `bitpont_getToolSchema` with `{"name":"bitpont_earnOfferingSearch"}`. Show the required network field and the available asset and protocol filters. Stop after inspecting the schema.
+
+To see the markets themselves, [open the Earn explorer](https://www.bitpont.com/earn/explore/). Keep the original connection and its permissions intact if a specialist profile is unavailable.
+
 For all **1,253 named tools**, select **Streamable HTTP**, name the connection `bitpont` and keep the query string in this URL.
 
 ```text
@@ -161,7 +167,7 @@ To check a directory entry, compare the [MCP transport reference](https://www.bi
 
 On December 29, 2026 UTC, the bare URL returned 15 entry tools, `?catalog=full` returned 1,253 named tools across 32 pages, `?catalog=compact` returned three helpers and `/api/v1/mcp/adaptive` returned 12 helpers. The bare URL identifies itself as **Bitpont · Adaptive finance**. The full profile uses **Bitpont**. Each provides instructions for its own tool list.
 
-GitHub Actions checks live discovery daily at 08:17 UTC on `main`. Maintainers can also select **Actions → Check hosted MCP documentation → Run workflow** on `main`. The check connects only to Bitpont.com. It verifies all 1,253 reviewed names across 32 full-mode pages and the exact helper sets for bare, compact and adaptive connections. The check validates each profile independently for the protocol, server name, website, capabilities and non-empty guidance. Profile-specific metadata and guidance are allowed; the bare profile is intentionally lightweight. Each has its own title and guidance.
+GitHub Actions checks live discovery daily at 08:17 UTC on `main`. Maintainers can also select **Actions → Check hosted MCP documentation → Run workflow** on `main`. The check connects only to Bitpont.com. It verifies all 1,253 reviewed names across 32 full-mode pages and the exact helper sets for bare, compact and adaptive connections. Bare and full must report the same server name, version, website and capabilities. Each has its own title and guidance. A specialist catalogue error identifies the profile and page in the log. The job checks the remaining profiles and still fails if any catalogue returned an internal error.
 
 On the bare and adaptive connections, the check searches for a spot pair lookup, swap route observations and a bridge quote. It records the expected tool’s rank and the client round-trip time for search and schema inspection. These samples include network time. They do not measure server processing time or catalogue-wide search accuracy.
 
