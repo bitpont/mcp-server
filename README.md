@@ -148,7 +148,7 @@ Compare the quote and wallet review for the same route, tokens, amount and minim
 
 For a proposed workflow, [validate the inputs](https://www.bitpont.com/help/ai-agents/validate-agent-workflows/) with `bitpont_checkWorkflow`. A successful check with `executed: false` validates the plan without requesting the proposed quotes.
 
-For an existing execution, return to its original workspace. [Open Trade receipt](https://www.bitpont.com/portfolio/activity/#portfolioSwapReceipt), enter the execution ID and choose **Check receipt**. If the ID is missing, [recover the original operation](https://www.bitpont.com/developers/agent-recovery/#next-action) before trying again.
+For an existing execution, [open Trade receipt](https://www.bitpont.com/portfolio/activity/#portfolioSwapReceipt). If the form is hidden, go to [Financial tasks & trade receipts](https://www.bitpont.com/portfolio/workspace/activity/#portfolioFinancialTasks), enter the original workspace key and select **Open workspace**. Keep the key out of chat and public issues. Enter the execution ID in **Trade receipt** and choose **Check receipt**. If the ID is missing, [recover the original operation](https://www.bitpont.com/developers/agent-recovery/#next-action) before trying again.
 
 | Evidence | In full mode, inspect with `bitpont_describeTool` | What to compare |
 | --- | --- | --- |
