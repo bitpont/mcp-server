@@ -532,6 +532,8 @@ jobs:
                   check_selection(name, schema["structuredContent"])
                   print(f"{helper}: {name} rank {rank}, search {(found-start)*1000:.0f} ms, schema {(end-found)*1000:.0f} ms")
 
+          last_live_request = 0.0
+
           def rpc(method, params, number=None):
               assert method in {"initialize", "notifications/initialized", "tools/list", "tools/call",
                                 "prompts/list", "prompts/get"}
@@ -541,6 +543,16 @@ jobs:
                   assert set(params) == {"name"} and params["name"] in finance
               if method == "tools/call":
                   check_request(endpoint, params)
+              # The hosted public contract is rate-limited per client. Pace only the
+              # live probe so the unchanged multi-endpoint assertions remain intact.
+              # Offline fixtures must stay fast and deterministic.
+              nonlocal_last = time.monotonic()
+              global last_live_request
+              if sys.argv[1] == "live":
+                  wait = 2.2 - (nonlocal_last - last_live_request)
+                  if wait > 0:
+                      time.sleep(wait)
+                  last_live_request = time.monotonic()
               body = {"jsonrpc": "2.0", "method": method, "params": params}
               if number is not None:
                   body["id"] = number
