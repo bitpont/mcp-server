@@ -235,6 +235,7 @@ jobs:
 
           checks = {
               "bitpont_spotPairSearch": ("discovery:read", True, set()),
+              "bitpont_earnOfferingSearch": ("discovery:read", True, {"network"}),
               "bitpont_swapRouteObservations": ("discovery:read", True, {"network"}),
               "bitpont_executionNext": ("positions:read", True, set()),
               "bitpont_checkWorkflow": ("discovery:read", True, {"calls"}),
@@ -270,6 +271,8 @@ jobs:
               assert required <= set(schema["properties"]), name
               if name == "bitpont_spotPairSearch":
                   assert {"network", "from", "to", "limit"} <= set(schema["properties"]), name
+              if name == "bitpont_earnOfferingSearch":
+                  assert {"network", "protocol", "asset", "limit"} <= set(schema["properties"]), name
               if name == "bitpont_executionNext":
                   identifiers = {"requestId", "executionId"}
                   assert identifiers <= set(schema["properties"]), name
@@ -434,7 +437,7 @@ jobs:
                   assert hints["destructiveHint"] is (name == "bitpont_callTool"), name
 
           def check_profiles(full_init, bare_init, bare):
-              # Profiles share an implementation, but advertise distinct tools and guidance.
+              # The default and full profiles have different titles, guidance and tool sets.
               for info, title in ((full_init, "Bitpont"), (bare_init, "Bitpont · Adaptive finance")):
                   server = info["serverInfo"]
                   assert info["protocolVersion"] == version and server["name"] == "bitpont"
@@ -444,6 +447,7 @@ jobs:
                   assert isinstance(info.get("instructions"), str) and info["instructions"].strip()
                   for key in ("tools", "prompts", "resources"):
                       assert isinstance(info["capabilities"][key], dict), key
+                  assert info["capabilities"]["tools"].get("listChanged") is False, "Review tools capability"
 
               # Compare JSON strictly so that numeric 0 cannot replace false.
               def shared(info):
@@ -476,7 +480,9 @@ jobs:
               reject(full)
               reject(dict(entry, instructions=" "))
               reject(dict(entry, instructions=full["instructions"]))
+              reject(dict(entry, serverInfo=dict(entry["serverInfo"], version="")))
               reject(dict(entry, serverInfo=dict(entry["serverInfo"], version="other")))
+              reject(dict(entry, capabilities=dict(caps, resources={"subscribe": True})))
               reject(dict(entry, capabilities=dict(caps, tools={"listChanged": 0})))
               reject(definitions={name: tool for name, tool in tools.items() if name != "bitpont_resumeExecution"})
               reject(definitions=dict(tools, unexpected={}))
@@ -487,6 +493,7 @@ jobs:
           # Only fixed inspection requests may cross the network. Never dispatch a search result.
           searches = {
               "bitpont_spotPairSearch": {"q": "spotPairSearch", "limit": 2},
+              "bitpont_earnOfferingSearch": {"q": "earn offering search", "limit": 5},
               "bitpont_swapRouteObservations": {"q": "swap route observations", "limit": 5},
               "bitpont_bridgeQuote": {"q": "bridge quote", "limit": 5},
           }
@@ -534,6 +541,9 @@ jobs:
 
           last_live_request = 0.0
 
+          class CatalogueError(AssertionError):
+              """An individual catalogue could not be served."""
+
           def rpc(method, params, number=None):
               assert method in {"initialize", "notifications/initialized", "tools/list", "tools/call",
                                 "prompts/list", "prompts/get"}
@@ -568,7 +578,10 @@ jobs:
                   return
               assert status == b"200", "Unexpected HTTP response"
               msg = json.loads(content, object_pairs_hook=unique)
-              assert msg["jsonrpc"] == "2.0" and msg["id"] == number and "error" not in msg, method
+              assert msg["jsonrpc"] == "2.0" and msg["id"] == number, method
+              if method == "tools/list" and "error" in msg and msg["error"].get("code") == -32603:
+                  raise CatalogueError("JSON-RPC -32603")
+              assert "error" not in msg, method
               return msg["result"]
 
 
@@ -582,13 +595,18 @@ jobs:
               rpc("notifications/initialized", {})
               return init
 
-          def list_catalog(kind, first_id, expected_pages=None):
+          def list_catalog(kind, first_id, expected_pages=None, label=None):
               assert kind in {"tools", "prompts"}
               items = {}
               params = {}
               seen = set()
               for page_id in range(first_id, first_id + 64):
-                  page = rpc(kind + "/list", params, page_id)
+                  try:
+                      page = rpc(kind + "/list", params, page_id)
+                  except CatalogueError as error:
+                      scope = f" on {label}" if label else ""
+                      page_number = page_id - first_id + 1
+                      raise CatalogueError(f"{kind}/list{scope}, page {page_number}: {error}") from error
                   assert isinstance(page[kind], list) and page[kind], f"Empty {kind} page"
                   for item in page[kind]:
                       name = item["name"]
@@ -658,7 +676,22 @@ jobs:
                   reject(list_catalog, "tools", 1, 32)
               print("Verified search selection, permission flags, request allowlist and pagination offline.")
 
+          def test_catalogue_error():
+              from unittest.mock import patch
+
+              error = {"jsonrpc": "2.0", "id": 501, "error": {"code": -32603, "message": "internal"}}
+              page = {"jsonrpc": "2.0", "id": 500, "result": {"tools": [{"name": "a"}], "nextCursor": "next"}}
+              replies = [json.dumps(msg).encode() + b"\n200" for msg in (page, error)]
+              with patch("subprocess.check_output", side_effect=replies):
+                  try:
+                      list_catalog("tools", 500, label="earn")
+                  except CatalogueError as exc:
+                      assert str(exc) == "tools/list on earn, page 2: JSON-RPC -32603"
+                  else:
+                      raise AssertionError("A failed page must invalidate the entire list")
+
           if sys.argv[1] == "offline":
+              test_catalogue_error()
               test_profiles()
               test_discovery()
               test_client_reads()
@@ -721,10 +754,17 @@ jobs:
 
           # These specialist endpoints are separate client contracts. The discovery
           # endpoint publishes a read-only dispatcher. Check its declaration only.
+          failures = []
           for surface, count in specialist_counts.items():
               endpoint = base_url + "/" + surface
               initialize("bitpont-" + surface)
-              definitions = list_catalog("tools", 500)
+              try:
+                  definitions = list_catalog("tools", 500, label=surface)
+              except CatalogueError as error:
+                  # A failed catalogue never counts as a pass. Report the other profiles too.
+                  failures.append(str(error))
+                  print(f"Failed {error}", flush=True)
+                  continue
               check_specialist(surface, definitions)
               if surface in restricted:
                   check_restricted(surface, definitions)
@@ -732,6 +772,8 @@ jobs:
                   check_helpers(definitions, adaptive_expected)
                   check_discovery(full)
               print(f"Verified {count} tool definitions on {surface}.")
+          if failures:
+              raise AssertionError("Failed specialist checks: " + ", ".join(failures))
           print("Verified the 15 bare URL entry tools and both MCP profiles.")
           PY
 
