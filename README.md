@@ -4,17 +4,20 @@
 
 **Review a quote on Bitpont.com**
 
+Choose a market and enter the amount on Bitpont. These links also work if your client only allows tool discovery.
+
 | Start with | Receive | Open the market |
 | --- | --- | --- |
 | SOL on Solana | USDC on Solana | [Swap SOL for USDC](https://www.bitpont.com/swap/sol/usdc/?utm_source=github&utm_medium=repository&utm_campaign=swap&utm_content=mcp_server#swap-workspace) |
 | ETH on Base | USDC on Base | [Swap ETH for USDC](https://www.bitpont.com/swap/base/eth/usdc/?utm_source=github&utm_medium=repository&utm_campaign=swap&utm_content=mcp_server#swap-workspace) |
 | SOL on Solana | USDC on Base | [Bridge SOL to USDC](https://www.bitpont.com/bridge/solana/sol/base/usdc/?utm_source=github&utm_medium=repository&utm_campaign=sol_to_base&utm_content=mcp_server#bridgeTicket) |
 | USDC on Solana | USDC on Base | [Bridge USDC from Solana](https://www.bitpont.com/bridge/solana/usdc/base/usdc/?utm_source=github&utm_medium=repository&utm_campaign=usdc_to_base&utm_content=mcp_server#bridgeTicket) |
+| USDC on Base | USDC on Solana | [Bridge USDC to Solana](https://www.bitpont.com/bridge/base/usdc/solana/usdc/?utm_source=bitpont_mcp&utm_medium=guide&utm_campaign=usdc_payouts&utm_content=base_to_solana#bridgeTicket) |
 | USDC on Ethereum | USDC on Base | [Bridge USDC to Base](https://www.bitpont.com/bridge/ethereum/usdc/base/usdc/?utm_source=github&utm_medium=repository&utm_campaign=usdc_to_base&utm_content=mcp_server#bridgeTicket) |
 
 **Funding a Base address?** A swap delivers USDC to the connected wallet. A different receiving address requires a separate transfer. For a bridge, check the full recipient address on Base. Compare the quoted minimum with the amount you need and review [fees](https://www.bitpont.com/fees/) before approving.
 
-Enter the amount on Bitpont. You can open these markets even if your client only allows tool discovery.
+**Paying several people in USDC?** If you already have enough on the destination network, skip the swap or bridge. [Prepare a Base Safe batch](https://www.bitpont.com/treasury/base/bulk-payments/?utm_source=bitpont_mcp&utm_medium=guide&utm_campaign=usdc_payouts&utm_content=base_safe) or [open Solana bulk payments](https://www.bitpont.com/treasury/solana-workspace/?utm_source=bitpont_mcp&utm_medium=guide&utm_campaign=usdc_payouts&utm_content=solana_csv) and select USDC. Both accept an `address,amount` CSV. Import it in the payment editor and keep the recipient list out of the chat.
 
 [Try a lookup in your browser](https://www.bitpont.com/help/ai-agents/#agent-try) · [Compare Earn markets](https://www.bitpont.com/earn/explore/) · [API reference](https://www.bitpont.com/developers/api-reference/)
 
@@ -183,6 +186,8 @@ The check verifies method, scope, public access, required inputs and permission 
 | `bitpont_compare_costs` | Compare minimum received, gas and disclosed fees across comparable quotes. |
 | `bitpont_payment_readiness` | Identify USDC or gas shortfalls after reserves and pending obligations. |
 | `bitpont_transaction_recovery` | Review an incomplete attempt against its latest status or receipt. A missing receipt never authorizes a retry. |
+
+For a batch, compare the total with the spendable balance on the payment network. If the total is 25 USDC and you have 18 USDC available after reserves and pending payments, the gap is 7 USDC before fees. Check gas separately. A quote alone does not change the balance.
 
 Open [Before a payment](https://www.bitpont.com/help/ai-agents/#hosted-finance) on Bitpont.com or call `prompts/get` with just the name after initialization. This request sends no wallet data. Treat the response as guidance. Review any later tool call separately.
 
